@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <title>مسار · Masar — تتبّع التوصيل</title>
+<script>
+/* Auto-update: fetch the live version and reload once if this page is stale (bypasses browser cache). */
+(function(){try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;var latest=String(d.v||'');if(!latest)return;var stored=null;try{stored=localStorage.getItem('masar_appv');}catch(e){}if(stored===null){try{localStorage.setItem('masar_appv',latest);}catch(e){}return;}if(latest!==stored){try{localStorage.setItem('masar_appv',latest);}catch(e){}location.replace(location.pathname+'?cb='+encodeURIComponent(latest));}}).catch(function(){});}catch(e){}})();
+</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
 :root{
