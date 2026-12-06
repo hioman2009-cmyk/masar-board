@@ -560,6 +560,7 @@ async function geocodeGoogle(cl){
 }
 const PLUS_RE=/\b[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{2,3}\b/ig;
 function cleanAddr(s){ return String(s||"").replace(PLUS_RE,"").replace(/\s{2,}/g," ").replace(/^[\s,]+|[\s,]+$/g,"").trim(); }
+function inAlgeria(lat,lng){ return isFinite(lat)&&isFinite(lng)&&lat>=18&&lat<=38&&lng>=-9&&lng<=12; }
 async function geocodeOSM(cl){
   const addr=cleanAddr(cl.address);
   const bases=[];
@@ -568,9 +569,9 @@ async function geocodeOSM(cl){
   for(const base of bases){
     const q=base+", Algérie";
     try{ const pj=await fetch("https://photon.komoot.io/api/?limit=1&lang=fr&lat=36.75&lon=3.3&q="+encodeURIComponent(q)).then(r=>r.json());
-      if(pj&&pj.features&&pj.features[0]&&pj.features[0].geometry){ const c=pj.features[0].geometry.coordinates; if(c&&c.length===2&&isFinite(c[0])&&isFinite(c[1])) return {lat:c[1], lng:c[0]}; } }catch(e){}
+      if(pj&&pj.features&&pj.features[0]&&pj.features[0].geometry){ const c=pj.features[0].geometry.coordinates; if(c&&c.length===2&&inAlgeria(c[1],c[0])) return {lat:c[1], lng:c[0]}; } }catch(e){}
     try{ const nj=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=dz&q="+encodeURIComponent(q)).then(r=>r.json());
-      if(nj&&nj[0]&&nj[0].lat) return {lat:parseFloat(nj[0].lat), lng:parseFloat(nj[0].lon)}; }catch(e){}
+      if(nj&&nj[0]&&nj[0].lat){ const la=parseFloat(nj[0].lat), lo=parseFloat(nj[0].lon); if(inAlgeria(la,lo)) return {lat:la, lng:lo}; } }catch(e){}
     await new Promise(r=>setTimeout(r,250));
   }
   return null;
