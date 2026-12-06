@@ -470,7 +470,7 @@ function renderMapCustomers(){
     const ic=stopIcon(c.status||"pending",i+1);
     if(cMarkers[c.id]) cMarkers[c.id].setLatLng([c.lat,c.lng]).setIcon(ic);
     else cMarkers[c.id]=L.marker([c.lat,c.lng],{icon:ic}).addTo(map);
-    cMarkers[c.id].bindPopup("<b>"+esc(c.name)+"</b>"+(c.phone?"<br>☎ "+esc(c.phone):"")+(c.products?"<br>"+esc(c.products):""));
+    cMarkers[c.id].bindPopup("<b>"+esc(c.name)+"</b>"+(c.phone?"<br>☎ <bdi dir='ltr'>"+esc(c.phone)+"</bdi>":"")+(c.products?"<br>"+esc(c.products):""));
   });
   for(const id in cMarkers){ if(!seen[id]){ map.removeLayer(cMarkers[id]); delete cMarkers[id]; } }
   if(S.depot){ if(depotMarker) depotMarker.setLatLng([S.depot.lat,S.depot.lng]); else depotMarker=L.marker([S.depot.lat,S.depot.lng],{icon:depotIcon()}).addTo(map).bindPopup("<b>"+esc(t("depotName"))+"</b>"); }
@@ -643,7 +643,7 @@ function renderClients(){
     const body=document.createElement("div"); body.className="body";
     const nm=document.createElement("div"); nm.className="nm"; nm.textContent=cl.name; body.appendChild(nm);
     const meta=document.createElement("div"); meta.className="meta";
-    if(cl.phone){const s=document.createElement("span");s.textContent="☎ "+cl.phone;meta.appendChild(s);}
+    if(cl.phone){const s=document.createElement("span");s.appendChild(document.createTextNode("☎ "));const b=document.createElement("bdi");b.setAttribute("dir","ltr");b.style.unicodeBidi="isolate";b.textContent=cl.phone;s.appendChild(b);meta.appendChild(s);}
     const loc=[cl.commune,cl.wilaya].filter(Boolean).join("، "); if(loc){const s=document.createElement("span");s.textContent="🏙 "+loc;meta.appendChild(s);}
     if(cl.address){const s=document.createElement("span");s.textContent="📍 "+cl.address;meta.appendChild(s);}
     if(cl.products){const s=document.createElement("span");s.textContent="📦 "+cl.products;meta.appendChild(s);}
@@ -706,7 +706,7 @@ function stopEl(c,idx,driverMode){
   const bd=document.createElement("span"); bd.className="badge "+st; bd.textContent=t("st"+st.charAt(0).toUpperCase()+st.slice(1)); bd.style.marginInlineStart="auto"; top.appendChild(bd);
   body.appendChild(top);
   const meta=document.createElement("div"); meta.className="meta";
-  if(c.phone){const s=document.createElement("span");s.textContent="☎ "+c.phone;meta.appendChild(s);}
+  if(c.phone){const s=document.createElement("span");s.appendChild(document.createTextNode("☎ "));const b=document.createElement("bdi");b.setAttribute("dir","ltr");b.style.unicodeBidi="isolate";b.textContent=c.phone;s.appendChild(b);meta.appendChild(s);}
   if(c.products){const s=document.createElement("span");s.textContent="📦 "+c.products;meta.appendChild(s);}
   if(c.address){const s=document.createElement("span");s.textContent="📍 "+c.address;meta.appendChild(s);}
   body.appendChild(meta);
@@ -811,7 +811,7 @@ function openCustomerModal(existing){
   modal(`<h3>${esc(ed?t("editTitle"):t("addTitle"))}</h3>
   <div class="mbody">
     <label class="fld">${esc(t("fName"))}<input class="in" id="fName" value="${esc(existing?existing.name:"")}"></label>
-    <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel"></label>
+    <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel" dir="ltr" style="text-align:start"></label>
     <label class="fld">${esc(t("fProducts"))}<input class="in" id="fProducts" value="${esc(existing?existing.products||"":"")}"></label>
     <label class="fld">${esc(t("fAddr"))}<input class="in" id="fAddr" value="${esc(existing?existing.address||"":"")}"></label>
     <label class="fld">${esc(t("fVehicle"))}<select class="in" id="fVehicle"><option value="">${esc(t("anyVehicle"))}</option>${vopts}</select></label>
@@ -834,7 +834,7 @@ function openClientModal(existing){
   modal(`<h3>${esc(ed?t("editClientTitle"):t("addClientTitle"))}</h3>
   <div class="mbody">
     <label class="fld">${esc(t("fName"))}<input class="in" id="fName" value="${esc(existing?existing.name:"")}"></label>
-    <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel"></label>
+    <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel" dir="ltr" style="text-align:start"></label>
     <label class="fld">${esc(t("fProducts"))}<input class="in" id="fProducts" value="${esc(existing?existing.products||"":"")}"></label>
     <label class="fld">${esc(t("fAddr"))}<input class="in" id="fAddr" value="${esc(existing?existing.address||"":"")}"></label>
     <div class="hint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7z"/><circle cx="12" cy="9" r="2"/></svg><span id="locStatus">${esc(formLoc?t("picked"):t("placeHint"))}</span></div>
