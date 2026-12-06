@@ -231,6 +231,8 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:none;border-color:var(-
       <div class="panel-body hidden" id="tab-clients">
         <button class="btn block primary" id="addClientBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span data-t="addClient">＋ زبون جديد للدليل</span></button>
         <button class="btn block green" id="quickRouteBtn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg><span data-t="quickRoute">🧭 بناء المسار السريع</span></button>
+        <button class="btn block" id="autoLocateBtn" style="background:#f59e0b;color:#231500;font-weight:800"><span data-t="autoLocateAll">📍 تحديد مواقع الزبائن تلقائيًا</span></button>
+        <div id="autoLocateStatus" style="font-size:11.5px;color:var(--mut2);text-align:center;min-height:15px;margin:-2px 0 4px"></div>
         <div class="row" style="gap:7px"><input class="in" id="clientSearch" placeholder="بحث…" style="flex:1"></div>
         <div class="sec-title"><span data-t="clientsDir">دليل الزبائن</span><span class="ln"></span><span id="clientsCount" style="color:var(--mut);font-weight:700"></span></div>
         <div id="clientsList" style="display:flex;flex-direction:column;gap:9px"></div>
@@ -318,7 +320,9 @@ const I18N = {
     noClients:"لا يوجد زبائن في الدليل بعد", noClientsSub:"أضِف زبائنك مرّة واحدة واستعملهم في كل رحلة", addedToRoute:"أُضيف إلى مسار اليوم",
     alreadyInRoute:"هذا الزبون موجود في المسار بالفعل", clientSaved:"حُفظ الزبون", needRouteStops:"أضِف زبائن إلى المسار أولاً", clientSearch:"بحث بالاسم أو الهاتف أو البلدية أو الولاية…",
     setLocation:"📍 حدّد الموقع", setLocationFirst:"حدّد موقع هذا الزبون أولاً على الخريطة", noLocYet:"بدون موقع", mapsLink:"خرائط ↗", showingN:"عرض {n} من {t} — استعمل البحث للتصفية",
-    gatePrompt:"أدخل رمز الدخول لعرض لوحة المتابعة", gateEnter:"دخول", gateWrong:"رمز غير صحيح"
+    gatePrompt:"أدخل رمز الدخول لعرض لوحة المتابعة", gateEnter:"دخول", gateWrong:"رمز غير صحيح",
+    autoLocateAll:"📍 تحديد مواقع الزبائن تلقائيًا", locating:"جارِ تحديد الموقع…", located:"تمّ تحديد الموقع ✓", locatedApprox:"موقع تقريبي ✓ (راجعه)", locateFail:"تعذّر تحديد الموقع تلقائيًا — حدّده يدويًا", allLocated:"كل الزبائن لهم مواقع ✓",
+    autoProgress:"جارٍ التحديد… {done}/{total} (نجح {ok})", autoDone:"اكتمل: {ok} موقع، {failed} بحاجة لتحديد يدوي", geoDenied:"Geocoding API غير مُفعّل في مشروعك — فعّله لاستعمال التحديد التلقائي"
   },
   fr:{
     appName:"Masar", tagline:"Suivi des tournées de livraison",
@@ -366,7 +370,9 @@ const I18N = {
     noClients:"Aucun client enregistré", noClientsSub:"Ajoutez vos clients une fois, réutilisez-les à chaque tournée", addedToRoute:"Ajouté à la tournée du jour",
     alreadyInRoute:"Ce client est déjà dans la tournée", clientSaved:"Client enregistré", needRouteStops:"Ajoutez d’abord des clients à la tournée", clientSearch:"Nom, téléphone, commune ou wilaya…",
     setLocation:"📍 Définir le lieu", setLocationFirst:"Définissez d’abord le lieu de ce client sur la carte", noLocYet:"sans lieu", mapsLink:"Maps ↗", showingN:"{n} sur {t} affichés — utilisez la recherche",
-    gatePrompt:"Entrez le code d’accès pour voir le tableau de bord", gateEnter:"Entrer", gateWrong:"Code incorrect"
+    gatePrompt:"Entrez le code d’accès pour voir le tableau de bord", gateEnter:"Entrer", gateWrong:"Code incorrect",
+    autoLocateAll:"📍 Localiser les clients automatiquement", locating:"Localisation…", located:"Localisé ✓", locatedApprox:"Position approximative ✓ (à vérifier)", locateFail:"Localisation auto impossible — définissez-la manuellement", allLocated:"Tous les clients sont localisés ✓",
+    autoProgress:"Localisation… {done}/{total} (réussi {ok})", autoDone:"Terminé : {ok} localisés, {failed} à définir manuellement", geoDenied:"API Geocoding non activée dans votre projet — activez-la pour la localisation auto"
   }
 };
 let LANG = localStorage.getItem("masar_lang") || "ar";
@@ -528,7 +534,7 @@ async function removeClient(id){
 function clientInRoute(cl){ return S.customers.some(c=>c.clientId===cl.id); }
 function addClientToRoute(cl){
   if(clientInRoute(cl)){ toast(t("alreadyInRoute")); return; }
-  if(cl.lat==null){ toast(t("setLocationFirst")); openClientModal(cl); return; }
+  if(cl.lat==null){ autoThenAddToRoute(cl); return; }
   saveCustomer({ id:uid(), clientId:cl.id, name:cl.name, phone:cl.phone||"", products:cl.products||"", address:cl.address||"", vehicle:"", lat:cl.lat, lng:cl.lng, status:"pending", order:S.customers.length });
   toast(t("addedToRoute"));
 }
@@ -536,6 +542,78 @@ function addClientToRoute(cl){
 /* ============================ Rendering ============================ */
 function renderAll(){ applyLang(); renderOverview(); renderStops(); renderClients(); renderVehicles(); renderDriver(); renderMapCustomers(); renderMapVehicles(); renderOverviewVehicles(); }
 function clientMapsLink(cl){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([cl.name,cl.address,cl.commune,cl.wilaya].filter(Boolean).join(" ")); }
+/* ===================== Auto geolocation ===================== */
+async function saveClientLoc(id,lat,lng){
+  if(SHARED&&fdb){ try{ await fdb.ref("clients/"+id).update({lat:lat,lng:lng}); return true; }catch(e){ console.warn(e); } }
+  const i=S.clients.findIndex(c=>c.id===id); if(i>=0){ S.clients[i]=Object.assign({},S.clients[i],{lat:lat,lng:lng}); persistClients(); renderClients(); return true; }
+  return false;
+}
+async function geocodeGoogle(cl){
+  const KEY=(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey)||"";
+  const hit=async(url)=>{ try{ return await fetch(url).then(r=>r.json()); }catch(e){ return {status:"NETERR"}; } };
+  if(cl.placeId){
+    const j=await hit("https://maps.googleapis.com/maps/api/geocode/json?place_id="+encodeURIComponent(cl.placeId)+"&key="+encodeURIComponent(KEY));
+    if(j.status==="OK"&&j.results&&j.results[0]) return {loc:j.results[0].geometry.location};
+    if(j.status==="REQUEST_DENIED") return {denied:true, err:j.error_message||""};
+  }
+  const q=[cl.name,cl.address,cl.commune,cl.wilaya,"Algérie"].filter(Boolean).join(", ");
+  const j2=await hit("https://maps.googleapis.com/maps/api/geocode/json?region=dz&address="+encodeURIComponent(q)+"&key="+encodeURIComponent(KEY));
+  if(j2.status==="OK"&&j2.results&&j2.results[0]) return {loc:j2.results[0].geometry.location};
+  if(j2.status==="REQUEST_DENIED") return {denied:true, err:j2.error_message||""};
+  return {none:true};
+}
+async function geocodeNominatim(cl){
+  try{
+    const q=[cl.name,cl.address,cl.commune,cl.wilaya,"Algeria"].filter(Boolean).join(", ");
+    const a=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q)).then(r=>r.json());
+    if(a&&a[0]&&a[0].lat) return {lat:parseFloat(a[0].lat), lng:parseFloat(a[0].lon)};
+  }catch(e){}
+  return null;
+}
+async function autoLocateOne(cl){
+  const g=await geocodeGoogle(cl);
+  if(g.loc){ await saveClientLoc(cl.id, g.loc.lat, g.loc.lng); return {ok:true, lat:g.loc.lat, lng:g.loc.lng}; }
+  if(g.denied) return {denied:true, err:g.err};
+  const n=await geocodeNominatim(cl);
+  if(n){ await saveClientLoc(cl.id, n.lat, n.lng); return {ok:true, approx:true, lat:n.lat, lng:n.lng}; }
+  return {none:true};
+}
+let autoRunning=false;
+async function autoLocateAll(){
+  if(autoRunning) return;
+  const st=document.getElementById("autoLocateStatus");
+  const targets=S.clients.filter(c=>c.lat==null);
+  if(!targets.length){ if(st) st.textContent=t("allLocated"); return; }
+  autoRunning=true;
+  const btn=document.getElementById("autoLocateBtn"); if(btn){ btn.disabled=true; btn.style.opacity=".55"; }
+  let done=0, ok=0, failed=0, denied=false, deniedErr="";
+  for(const cl of targets){
+    const g=await geocodeGoogle(cl);
+    if(g.denied){ denied=true; deniedErr=g.err||""; break; }
+    if(g.loc){ await saveClientLoc(cl.id, g.loc.lat, g.loc.lng); ok++; } else failed++;
+    done++;
+    if(st) st.textContent=t("autoProgress",{done:done,total:targets.length,ok:ok});
+    await new Promise(r=>setTimeout(r,150));
+  }
+  autoRunning=false;
+  if(btn){ btn.disabled=false; btn.style.opacity="1"; }
+  if(st){ if(denied) st.innerHTML='<span style="color:#f59e0b">'+esc(t("geoDenied"))+'</span>'; else st.textContent=t("autoDone",{ok:ok,failed:failed}); }
+}
+async function locateThenMaybeManual(cl){
+  toast(t("locating"));
+  const r=await autoLocateOne(cl);
+  if(r.ok){ toast(r.approx?t("locatedApprox"):t("located")); if(map){ try{ map.flyTo([r.lat,r.lng],15); }catch(e){} } }
+  else if(r.denied){ toast(t("geoDenied")); openClientModal(cl); }
+  else { toast(t("locateFail")); openClientModal(cl); }
+}
+async function autoThenAddToRoute(cl){
+  if(clientInRoute(cl)){ toast(t("alreadyInRoute")); return; }
+  toast(t("locating"));
+  const r=await autoLocateOne(cl);
+  if(r.ok){ addClientToRoute(Object.assign({},cl,{lat:r.lat,lng:r.lng})); }
+  else if(r.denied){ toast(t("geoDenied")); openClientModal(cl); }
+  else { toast(t("locateFail")); openClientModal(cl); }
+}
 function renderClients(){
   const box=document.getElementById("clientsList"); if(!box) return; box.innerHTML="";
   const cnt=document.getElementById("clientsCount"); if(cnt) cnt.textContent=S.clients.length?("("+S.clients.length+")"):"";
@@ -561,7 +639,7 @@ function renderClients(){
     const acts=document.createElement("div"); acts.className="acts";
     if(inR) { const b=mk("ghost",t("inRoute"),()=>{}); b.disabled=true; acts.appendChild(b); }
     else if(hasLoc) acts.appendChild(mk("green",t("addToRoute"),()=>addClientToRoute(cl)));
-    else acts.appendChild(mk("red",t("setLocation"),()=>openClientModal(cl)));
+    else acts.appendChild(mk("green",t("setLocation"),()=>locateThenMaybeManual(cl)));
     acts.appendChild(mk("ghost",t("mapsLink"),()=>window.open(clientMapsLink(cl),"_blank")));
     if(hasLoc) acts.appendChild(mk("ghost",t("navigate"),()=>openNav(cl.lat,cl.lng)));
     acts.appendChild(mk("ghost","✎",()=>openClientModal(cl)));
@@ -868,6 +946,7 @@ function wire(){
   document.getElementById("addClientBtn").onclick=()=>openClientModal(null);
   document.getElementById("quickRouteBtn").onclick=()=>{ if(S.customers.filter(c=>c.lat!=null&&(c.status||"pending")!=="delivered").length<2){ toast(t("needRouteStops")); switchTab("clients"); return; } optimizeRoute(); switchTab("stops"); };
   document.getElementById("clientSearch").oninput=renderClients;
+  { const ab=document.getElementById("autoLocateBtn"); if(ab) ab.onclick=autoLocateAll; }
   document.getElementById("shiftBtn").onclick=()=>{ S.sharing? stopShift(): startShift(); };
   document.getElementById("drvEdit").onclick=()=>openDriverModal(false);
   document.getElementById("dbToggle").onclick=()=>{ document.getElementById("driverBottom").classList.toggle("collapsed"); };
