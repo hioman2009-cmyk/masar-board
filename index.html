@@ -845,9 +845,14 @@ function openCustomerModal(existing){
     function renderResults(){
       const q=(qInput.value||"").trim().toLowerCase();
       if(q.length<1){ resBox.style.display="none"; resBox.innerHTML=""; return; }
-      const ms=S.clients.filter(c=>((c.name||"")+" "+(c.phone||"")+" "+(c.commune||"")+" "+(c.wilaya||"")+" "+(c.address||"")).toLowerCase().indexOf(q)>=0).slice(0,8);
+      const qd=q.replace(/\D/g,"");
+      const ms=S.clients.filter(c=>{
+        if((c.name||"").toLowerCase().startsWith(q)) return true;
+        if(qd.length>=3 && (c.phone||"").replace(/\D/g,"").indexOf(qd)>=0) return true;
+        return false;
+      }).sort((a,b)=>(a.name||"").localeCompare(b.name||"")).slice(0,10);
       if(!ms.length){ resBox.innerHTML='<div class="pick-empty">'+esc(t("noMatch"))+'</div>'; resBox.style.display="flex"; return; }
-      resBox.innerHTML=ms.map(c=>'<div class="pick-row" data-id="'+esc(c.id)+'"><div class="pr-nm">'+esc(c.name||"")+'</div><div class="pr-meta">'+esc([c.commune,c.wilaya].filter(Boolean).join("، "))+(c.phone?" · "+esc(c.phone):"")+'</div></div>').join("");
+      resBox.innerHTML=ms.map(c=>'<div class="pick-row" data-id="'+esc(c.id)+'"><div class="pr-nm">'+esc(c.name||"")+'</div><div class="pr-meta">'+esc([c.commune,c.wilaya].filter(Boolean).join("، "))+(c.phone?' · <bdi dir="ltr">'+esc(c.phone)+'</bdi>':'')+'</div></div>').join("");
       resBox.style.display="flex";
       resBox.querySelectorAll(".pick-row").forEach(r=>r.onclick=()=>{ const cl=S.clients.find(c=>c.id===r.getAttribute("data-id")); if(cl) selectClient(cl); });
     }
