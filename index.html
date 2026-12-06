@@ -98,6 +98,13 @@ label.fld{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--
 input.in,select.in,textarea.in{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--txt);font-size:14px;width:100%}
 input.in:focus,select.in:focus,textarea.in:focus{outline:none;border-color:var(--acc)}
 .hint{font-size:12px;color:var(--amber);background:rgba(245,158,11,.1);border:1px dashed rgba(245,158,11,.4);border-radius:10px;padding:9px 11px;display:flex;gap:8px;align-items:center}
+.pickres{display:none;max-height:230px;overflow-y:auto;margin-top:6px;display:flex;flex-direction:column;gap:5px}
+.pick-row{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;transition:.12s}
+.pick-row:hover,.pick-row:active{background:var(--acc);border-color:var(--acc)}
+.pick-row .pr-nm{font-weight:700;font-size:13.5px;color:var(--txt)}
+.pick-row .pr-meta{font-size:11px;color:var(--mut);margin-top:2px;unicode-bidi:isolate}
+.pick-empty{font-size:12px;color:var(--mut2);text-align:center;padding:10px}
+.pick-badge{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:var(--green);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700}
 .driver-wrap{position:absolute;inset:0;z-index:1150;display:flex;flex-direction:column;background:transparent;pointer-events:none}
 .driver-top{pointer-events:auto;margin:12px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
 .big-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:11px}
@@ -281,7 +288,7 @@ const I18N = {
     tabOverview:"نظرة عامة", tabStops:"الطلبات", tabVehicles:"المركبات",
     customers:"إجمالي الزبائن", delivered:"تم التسليم", pending:"قيد الانتظار", failed:"فشل التسليم",
     progress:"تقدّم اليوم", routeDist:"طول المسار", quickActions:"إجراءات سريعة",
-    addCustomer:"إضافة زبون / طلب", optimize:"تحسين المسار", setDepot:"المستودع", pickClient:"اختر زبونًا من الدليل", manualClient:"— زبون جديد (يدوي) —",
+    addCustomer:"إضافة زبون / طلب", optimize:"تحسين المسار", setDepot:"المستودع", pickClient:"اختر الزبون من الدليل", manualClient:"— زبون جديد (يدوي) —", clientSearchPh:"اكتب اسم الصالون أو البلدية أو الهاتف…", noMatch:"لا نتائج — اكتب الاسم يدويًا بالأسفل", selectedClient:"الزبون المختار",
     activeVehicles:"المركبات النشطة", deliveryList:"قائمة التسليم", allVehicles:"كل المركبات",
     vehHint:"لتظهر المركبة هنا، افتح تطبيق السائق على هاتفه واضغط «بدء المناوبة».",
     driverPanel:"لوحة السائق", driverSub:"شارك موقعك لحظياً مع فريق المتابعة", editDriver:"بياناتي",
@@ -331,7 +338,7 @@ const I18N = {
     tabOverview:"Aperçu", tabStops:"Commandes", tabVehicles:"Véhicules",
     customers:"Total clients", delivered:"Livrées", pending:"En attente", failed:"Échecs",
     progress:"Progression du jour", routeDist:"Distance tournée", quickActions:"Actions rapides",
-    addCustomer:"Ajouter client / commande", optimize:"Optimiser la tournée", setDepot:"Dépôt", pickClient:"Choisir un client du répertoire", manualClient:"— Nouveau client (manuel) —",
+    addCustomer:"Ajouter client / commande", optimize:"Optimiser la tournée", setDepot:"Dépôt", pickClient:"Choisir le client du répertoire", manualClient:"— Nouveau client (manuel) —", clientSearchPh:"Nom du salon, commune ou téléphone…", noMatch:"Aucun résultat — saisissez le nom ci-dessous", selectedClient:"Client sélectionné",
     activeVehicles:"Véhicules actifs", deliveryList:"Liste des livraisons", allVehicles:"Tous les véhicules",
     vehHint:"Pour voir un véhicule ici, ouvrez l’app chauffeur sur son téléphone et appuyez « Démarrer ».",
     driverPanel:"Espace chauffeur", driverSub:"Partagez votre position en direct avec la supervision", editDriver:"Mes infos",
@@ -808,11 +815,12 @@ function setFormLoc(lat,lng){ formLoc={lat,lng}; const la=document.getElementByI
 function openCustomerModal(existing){
   const ed=!!existing; formLoc = existing&&existing.lat!=null? {lat:existing.lat,lng:existing.lng}:null;
   const vopts=Object.values(S.vehicles).map(v=>`<option value="${esc(v.id)}" ${existing&&existing.vehicle===v.id?"selected":""}>${esc(v.name||v.driver||v.id)}</option>`).join("");
-  const copts=S.clients.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(c=>`<option value="${esc(c.id)}" ${existing&&existing.clientId===c.id?"selected":""}>${esc((c.name||"")+(c.commune?" — "+c.commune:""))}</option>`).join("");
   let pickedClientId = existing?existing.clientId:null;
   modal(`<h3>${esc(ed?t("editTitle"):t("addTitle"))}</h3>
   <div class="mbody">
-    <label class="fld">${esc(t("pickClient"))}<select class="in" id="fClientPick"><option value="">${esc(t("manualClient"))}</option>${copts}</select></label>
+    <label class="fld">${esc(t("pickClient"))}<input class="in" id="clientQuery" value="${esc(existing&&existing.clientId?existing.name||"":"")}" placeholder="${esc(t("clientSearchPh"))}" autocomplete="off"></label>
+    <div id="pickResults" class="pickres"></div>
+    <div id="pickBadge" class="pick-badge" style="display:none"></div>
     <label class="fld">${esc(t("fName"))}<input class="in" id="fName" value="${esc(existing?existing.name:"")}"></label>
     <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel" dir="ltr" style="text-align:start"></label>
     <label class="fld">${esc(t("fProducts"))}<input class="in" id="fProducts" value="${esc(existing?existing.products||"":"")}"></label>
@@ -823,16 +831,30 @@ function openCustomerModal(existing){
   </div>
   <div class="mfoot"><button class="btn primary" style="flex:1" id="fSave">${esc(t("save"))}</button><button class="btn ghost" id="fCancel">${esc(t("cancel"))}</button></div>`);
   S.picking="customer";
-  { const pk=document.getElementById("fClientPick"); if(pk) pk.onchange=()=>{
-      const cl=S.clients.find(c=>c.id===pk.value);
-      if(cl){ pickedClientId=cl.id;
-        document.getElementById("fName").value=cl.name||"";
-        document.getElementById("fPhone").value=cl.phone||"";
-        if(cl.products) document.getElementById("fProducts").value=cl.products;
-        document.getElementById("fAddr").value=cl.address||"";
-        if(cl.lat!=null) setFormLoc(cl.lat,cl.lng);
-      } else { pickedClientId=null; }
-    }; }
+  { const qInput=document.getElementById("clientQuery"), resBox=document.getElementById("pickResults"), badge=document.getElementById("pickBadge");
+    function showBadge(cl){ badge.style.display="block"; badge.innerHTML="✓ "+esc(t("selectedClient"))+": <b>"+esc(cl.name||"")+"</b>"+(cl.commune?' <span style="opacity:.8;font-weight:400">— '+esc(cl.commune)+'</span>':""); }
+    function selectClient(cl){
+      pickedClientId=cl.id;
+      document.getElementById("fName").value=cl.name||"";
+      document.getElementById("fPhone").value=cl.phone||"";
+      if(cl.products) document.getElementById("fProducts").value=cl.products;
+      document.getElementById("fAddr").value=cl.address||"";
+      if(cl.lat!=null) setFormLoc(cl.lat,cl.lng);
+      qInput.value=cl.name||""; resBox.style.display="none"; showBadge(cl);
+    }
+    function renderResults(){
+      const q=(qInput.value||"").trim().toLowerCase();
+      if(q.length<1){ resBox.style.display="none"; resBox.innerHTML=""; return; }
+      const ms=S.clients.filter(c=>((c.name||"")+" "+(c.phone||"")+" "+(c.commune||"")+" "+(c.wilaya||"")+" "+(c.address||"")).toLowerCase().indexOf(q)>=0).slice(0,8);
+      if(!ms.length){ resBox.innerHTML='<div class="pick-empty">'+esc(t("noMatch"))+'</div>'; resBox.style.display="flex"; return; }
+      resBox.innerHTML=ms.map(c=>'<div class="pick-row" data-id="'+esc(c.id)+'"><div class="pr-nm">'+esc(c.name||"")+'</div><div class="pr-meta">'+esc([c.commune,c.wilaya].filter(Boolean).join("، "))+(c.phone?" · "+esc(c.phone):"")+'</div></div>').join("");
+      resBox.style.display="flex";
+      resBox.querySelectorAll(".pick-row").forEach(r=>r.onclick=()=>{ const cl=S.clients.find(c=>c.id===r.getAttribute("data-id")); if(cl) selectClient(cl); });
+    }
+    qInput.addEventListener("input",()=>{ pickedClientId=null; badge.style.display="none"; renderResults(); });
+    qInput.addEventListener("focus",renderResults);
+    if(existing&&existing.clientId){ const ec=S.clients.find(c=>c.id===existing.clientId); if(ec) showBadge(ec); }
+  }
   ["fLat","fLng"].forEach(idd=>document.getElementById(idd).addEventListener("input",()=>{ const la=parseFloat(document.getElementById("fLat").value),lo=parseFloat(document.getElementById("fLng").value); if(!isNaN(la)&&!isNaN(lo)){formLoc={lat:la,lng:lo};const st=document.getElementById("locStatus");st.textContent=t("picked");st.style.color="var(--green)";} }));
   document.getElementById("fCancel").onclick=closeModal;
   document.getElementById("fSave").onclick=()=>{
