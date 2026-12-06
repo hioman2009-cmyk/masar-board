@@ -281,7 +281,7 @@ const I18N = {
     tabOverview:"نظرة عامة", tabStops:"الطلبات", tabVehicles:"المركبات",
     customers:"إجمالي الزبائن", delivered:"تم التسليم", pending:"قيد الانتظار", failed:"فشل التسليم",
     progress:"تقدّم اليوم", routeDist:"طول المسار", quickActions:"إجراءات سريعة",
-    addCustomer:"إضافة زبون / طلب", optimize:"تحسين المسار", setDepot:"المستودع",
+    addCustomer:"إضافة زبون / طلب", optimize:"تحسين المسار", setDepot:"المستودع", pickClient:"اختر زبونًا من الدليل", manualClient:"— زبون جديد (يدوي) —",
     activeVehicles:"المركبات النشطة", deliveryList:"قائمة التسليم", allVehicles:"كل المركبات",
     vehHint:"لتظهر المركبة هنا، افتح تطبيق السائق على هاتفه واضغط «بدء المناوبة».",
     driverPanel:"لوحة السائق", driverSub:"شارك موقعك لحظياً مع فريق المتابعة", editDriver:"بياناتي",
@@ -331,7 +331,7 @@ const I18N = {
     tabOverview:"Aperçu", tabStops:"Commandes", tabVehicles:"Véhicules",
     customers:"Total clients", delivered:"Livrées", pending:"En attente", failed:"Échecs",
     progress:"Progression du jour", routeDist:"Distance tournée", quickActions:"Actions rapides",
-    addCustomer:"Ajouter client / commande", optimize:"Optimiser la tournée", setDepot:"Dépôt",
+    addCustomer:"Ajouter client / commande", optimize:"Optimiser la tournée", setDepot:"Dépôt", pickClient:"Choisir un client du répertoire", manualClient:"— Nouveau client (manuel) —",
     activeVehicles:"Véhicules actifs", deliveryList:"Liste des livraisons", allVehicles:"Tous les véhicules",
     vehHint:"Pour voir un véhicule ici, ouvrez l’app chauffeur sur son téléphone et appuyez « Démarrer ».",
     driverPanel:"Espace chauffeur", driverSub:"Partagez votre position en direct avec la supervision", editDriver:"Mes infos",
@@ -808,8 +808,11 @@ function setFormLoc(lat,lng){ formLoc={lat,lng}; const la=document.getElementByI
 function openCustomerModal(existing){
   const ed=!!existing; formLoc = existing&&existing.lat!=null? {lat:existing.lat,lng:existing.lng}:null;
   const vopts=Object.values(S.vehicles).map(v=>`<option value="${esc(v.id)}" ${existing&&existing.vehicle===v.id?"selected":""}>${esc(v.name||v.driver||v.id)}</option>`).join("");
+  const copts=S.clients.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(c=>`<option value="${esc(c.id)}" ${existing&&existing.clientId===c.id?"selected":""}>${esc((c.name||"")+(c.commune?" — "+c.commune:""))}</option>`).join("");
+  let pickedClientId = existing?existing.clientId:null;
   modal(`<h3>${esc(ed?t("editTitle"):t("addTitle"))}</h3>
   <div class="mbody">
+    <label class="fld">${esc(t("pickClient"))}<select class="in" id="fClientPick"><option value="">${esc(t("manualClient"))}</option>${copts}</select></label>
     <label class="fld">${esc(t("fName"))}<input class="in" id="fName" value="${esc(existing?existing.name:"")}"></label>
     <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel" dir="ltr" style="text-align:start"></label>
     <label class="fld">${esc(t("fProducts"))}<input class="in" id="fProducts" value="${esc(existing?existing.products||"":"")}"></label>
@@ -820,11 +823,21 @@ function openCustomerModal(existing){
   </div>
   <div class="mfoot"><button class="btn primary" style="flex:1" id="fSave">${esc(t("save"))}</button><button class="btn ghost" id="fCancel">${esc(t("cancel"))}</button></div>`);
   S.picking="customer";
+  { const pk=document.getElementById("fClientPick"); if(pk) pk.onchange=()=>{
+      const cl=S.clients.find(c=>c.id===pk.value);
+      if(cl){ pickedClientId=cl.id;
+        document.getElementById("fName").value=cl.name||"";
+        document.getElementById("fPhone").value=cl.phone||"";
+        if(cl.products) document.getElementById("fProducts").value=cl.products;
+        document.getElementById("fAddr").value=cl.address||"";
+        if(cl.lat!=null) setFormLoc(cl.lat,cl.lng);
+      } else { pickedClientId=null; }
+    }; }
   ["fLat","fLng"].forEach(idd=>document.getElementById(idd).addEventListener("input",()=>{ const la=parseFloat(document.getElementById("fLat").value),lo=parseFloat(document.getElementById("fLng").value); if(!isNaN(la)&&!isNaN(lo)){formLoc={lat:la,lng:lo};const st=document.getElementById("locStatus");st.textContent=t("picked");st.style.color="var(--green)";} }));
   document.getElementById("fCancel").onclick=closeModal;
   document.getElementById("fSave").onclick=()=>{
     const name=document.getElementById("fName").value.trim(); if(!name){toast(t("needName"));return;} if(!formLoc){toast(t("needLoc"));return;}
-    saveCustomer({ id: existing?existing.id:uid(), name, phone:document.getElementById("fPhone").value.trim(), products:document.getElementById("fProducts").value.trim(), address:document.getElementById("fAddr").value.trim(), vehicle:document.getElementById("fVehicle").value, lat:formLoc.lat, lng:formLoc.lng, status: existing?existing.status:"pending", order: existing&&existing.order!=null?existing.order:S.customers.length });
+    saveCustomer({ id: existing?existing.id:uid(), clientId: pickedClientId||null, name, phone:document.getElementById("fPhone").value.trim(), products:document.getElementById("fProducts").value.trim(), address:document.getElementById("fAddr").value.trim(), vehicle:document.getElementById("fVehicle").value, lat:formLoc.lat, lng:formLoc.lng, status: existing?existing.status:"pending", order: existing&&existing.order!=null?existing.order:S.customers.length });
     toast(t("savedOk")); closeModal();
   };
   closePanelMobile();
