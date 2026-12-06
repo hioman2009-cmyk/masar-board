@@ -554,28 +554,41 @@ async function geocodeGoogle(cl){
   if(cl.placeId){
     const j=await hit("https://maps.googleapis.com/maps/api/geocode/json?place_id="+encodeURIComponent(cl.placeId)+"&key="+encodeURIComponent(KEY));
     if(j.status==="OK"&&j.results&&j.results[0]) return {loc:j.results[0].geometry.location};
-    if(j.status==="REQUEST_DENIED") return {denied:true, err:j.error_message||""};
+    if(j.status==="REQUEST_DENIED") return {denied:true};
   }
-  const q=[cl.name,cl.address,cl.commune,cl.wilaya,"Algérie"].filter(Boolean).join(", ");
-  const j2=await hit("https://maps.googleapis.com/maps/api/geocode/json?region=dz&address="+encodeURIComponent(q)+"&key="+encodeURIComponent(KEY));
-  if(j2.status==="OK"&&j2.results&&j2.results[0]) return {loc:j2.results[0].geometry.location};
-  if(j2.status==="REQUEST_DENIED") return {denied:true, err:j2.error_message||""};
   return {none:true};
 }
-async function geocodeNominatim(cl){
-  try{
-    const q=[cl.name,cl.address,cl.commune,cl.wilaya,"Algeria"].filter(Boolean).join(", ");
-    const a=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q)).then(r=>r.json());
-    if(a&&a[0]&&a[0].lat) return {lat:parseFloat(a[0].lat), lng:parseFloat(a[0].lon)};
-  }catch(e){}
+const PLUS_RE=/\b[23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{2,3}\b/ig;
+function cleanAddr(s){ return String(s||"").replace(PLUS_RE,"").replace(/\s{2,}/g," ").replace(/^[\s,]+|[\s,]+$/g,"").trim(); }
+async function geocodeOSM(cl){
+  const addr=cleanAddr(cl.address);
+  const bases=[];
+  if(addr) bases.push([addr,cl.commune,cl.wilaya].filter(Boolean).join(", "));
+  if(cl.commune) bases.push([cl.commune,cl.wilaya].filter(Boolean).join(", "));
+  for(const base of bases){
+    const q=base+", Algérie";
+    try{ const pj=await fetch("https://photon.komoot.io/api/?limit=1&lang=fr&lat=36.75&lon=3.3&q="+encodeURIComponent(q)).then(r=>r.json());
+      if(pj&&pj.features&&pj.features[0]&&pj.features[0].geometry){ const c=pj.features[0].geometry.coordinates; if(c&&c.length===2&&isFinite(c[0])&&isFinite(c[1])) return {lat:c[1], lng:c[0]}; } }catch(e){}
+    try{ const nj=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=dz&q="+encodeURIComponent(q)).then(r=>r.json());
+      if(nj&&nj[0]&&nj[0].lat) return {lat:parseFloat(nj[0].lat), lng:parseFloat(nj[0].lon)}; }catch(e){}
+    await new Promise(r=>setTimeout(r,250));
+  }
+  return null;
+}
+let googleGeoState="unknown"; /* unknown | ok | denied */
+async function geocodeAny(cl){
+  if(googleGeoState!=="denied"){
+    const g=await geocodeGoogle(cl);
+    if(g.loc){ googleGeoState="ok"; return {loc:g.loc}; }
+    if(g.denied) googleGeoState="denied";
+  }
+  const f=await geocodeOSM(cl);
+  if(f) return {loc:f, approx:true};
   return null;
 }
 async function autoLocateOne(cl){
-  const g=await geocodeGoogle(cl);
-  if(g.loc){ await saveClientLoc(cl.id, g.loc.lat, g.loc.lng); return {ok:true, lat:g.loc.lat, lng:g.loc.lng}; }
-  if(g.denied) return {denied:true, err:g.err};
-  const n=await geocodeNominatim(cl);
-  if(n){ await saveClientLoc(cl.id, n.lat, n.lng); return {ok:true, approx:true, lat:n.lat, lng:n.lng}; }
+  const r=await geocodeAny(cl);
+  if(r&&r.loc){ await saveClientLoc(cl.id, r.loc.lat, r.loc.lng); return {ok:true, approx:r.approx, lat:r.loc.lat, lng:r.loc.lng}; }
   return {none:true};
 }
 let autoRunning=false;
@@ -586,18 +599,17 @@ async function autoLocateAll(){
   if(!targets.length){ if(st) st.textContent=t("allLocated"); return; }
   autoRunning=true;
   const btn=document.getElementById("autoLocateBtn"); if(btn){ btn.disabled=true; btn.style.opacity=".55"; }
-  let done=0, ok=0, failed=0, denied=false, deniedErr="";
+  let done=0, ok=0, failed=0;
   for(const cl of targets){
-    const g=await geocodeGoogle(cl);
-    if(g.denied){ denied=true; deniedErr=g.err||""; break; }
-    if(g.loc){ await saveClientLoc(cl.id, g.loc.lat, g.loc.lng); ok++; } else failed++;
+    const r=await geocodeAny(cl);
+    if(r&&r.loc){ await saveClientLoc(cl.id, r.loc.lat, r.loc.lng); ok++; } else failed++;
     done++;
     if(st) st.textContent=t("autoProgress",{done:done,total:targets.length,ok:ok});
-    await new Promise(r=>setTimeout(r,150));
+    await new Promise(res=>setTimeout(res, googleGeoState==="ok"?150:350));
   }
   autoRunning=false;
   if(btn){ btn.disabled=false; btn.style.opacity="1"; }
-  if(st){ if(denied) st.innerHTML='<span style="color:#f59e0b">'+esc(t("geoDenied"))+'</span>'; else st.textContent=t("autoDone",{ok:ok,failed:failed}); }
+  if(st) st.textContent=t("autoDone",{ok:ok,failed:failed});
 }
 async function locateThenMaybeManual(cl){
   toast(t("locating"));
