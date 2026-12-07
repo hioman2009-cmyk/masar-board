@@ -314,6 +314,7 @@ const I18N = {
     addTitle:"طلبات الزبائن", editTitle:"تعديل الطلب",
     fName:"اسم الزبون", fPhone:"الهاتف", fProducts:"المنتجات / الطلب", fAddr:"العنوان (نص)", fVehicle:"المركبة المكلّفة",
     placeHint:"انقر على الخريطة لتحديد موقع الزبون، أو أدخل الإحداثيات.",
+    placeHintOrder:"اضغط «تحديد من العنوان» لتحديد موقع الزبون تلقائيًا.",
     picked:"تم تحديد الموقع ✓", notPicked:"لم يُحدَّد الموقع بعد", fLat:"خط العرض", fLng:"خط الطول",
     save:"حفظ", cancel:"إلغاء", anyVehicle:"غير محدّد",
     drvTitle:"بيانات السائق", fDriverName:"اسم السائق", fPlate:"اسم/رقم المركبة", confirm:"تأكيد",
@@ -364,6 +365,7 @@ const I18N = {
     addTitle:"Commandes clients", editTitle:"Modifier la commande",
     fName:"Nom du client", fPhone:"Téléphone", fProducts:"Produits / commande", fAddr:"Adresse (texte)", fVehicle:"Véhicule affecté",
     placeHint:"Cliquez sur la carte pour placer le client, ou saisissez les coordonnées.",
+    placeHintOrder:"Appuyez sur « Localiser via l'adresse » pour placer le client automatiquement.",
     picked:"Position définie ✓", notPicked:"Position non définie", fLat:"Latitude", fLng:"Longitude",
     save:"Enregistrer", cancel:"Annuler", anyVehicle:"Non affecté",
     drvTitle:"Infos chauffeur", fDriverName:"Nom du chauffeur", fPlate:"Nom / n° du véhicule", confirm:"Confirmer",
@@ -837,7 +839,7 @@ function openCustomerModal(existing){
     <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel" dir="ltr" style="text-align:start"></label>
     <label class="fld">${esc(t("fAddr"))}<input class="in" id="fAddr" value="${esc(existing?existing.address||"":"")}"></label>
     <label class="fld">${esc(t("fVehicle"))}<select class="in" id="fVehicle"><option value="">${esc(t("anyVehicle"))}</option>${vopts}</select></label>
-    <div class="hint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7z"/><circle cx="12" cy="9" r="2"/></svg><span id="locStatus">${esc(formLoc?t("picked"):t("placeHint"))}</span><button type="button" class="btn sm" id="geoBtn" style="margin-inline-start:auto;background:#f59e0b;color:#231500;font-weight:700;white-space:nowrap;border:0">📍 ${esc(t("geoFromAddr"))}</button></div>
+    <div class="hint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7z"/><circle cx="12" cy="9" r="2"/></svg><span id="locStatus">${esc(formLoc?t("picked"):t("placeHintOrder"))}</span><button type="button" class="btn sm" id="geoBtn" style="margin-inline-start:auto;background:#f59e0b;color:#231500;font-weight:700;white-space:nowrap;border:0">📍 ${esc(t("geoFromAddr"))}</button></div>
   </div>
   <div class="mfoot"><button class="btn primary" style="flex:1" id="fSave">${esc(t("save"))}</button><button class="btn ghost" id="fCancel">${esc(t("cancel"))}</button></div>`);
   S.picking="customer";
