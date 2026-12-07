@@ -6,21 +6,26 @@
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <title>مسار · Masar — تتبّع التوصيل</title>
 <script>
-/* Auto-update: on load, every 60s, and when the tab regains focus, fetch the live version and reload if stale (bypassing browser cache). Defers while a modal/form is open so it never interrupts typing. */
+/* Auto-update: compares the RUNNING build (APP_BUILD, baked into each deploy) against the live version.json and reloads with a cache-busting URL whenever they differ — on load, every 30s, on focus and on return to the tab. Because it checks the loaded code itself (not a stored copy of the server version), a stale cached page always self-corrects. A 2-min per-version guard prevents a reload loop while a new deploy is still propagating. Defers only while a modal is open so it never interrupts typing. */
 (function(){
+  var APP_BUILD = "19"; /* MUST match version.json on every deploy */
   function modalOpen(){ try{ var m=document.getElementById('modalRoot'); return !!(m && m.innerHTML && m.innerHTML.trim().length); }catch(e){ return false; } }
   function check(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
         if(!d) return; var latest=String(d.v||''); if(!latest) return;
-        var stored=null; try{stored=localStorage.getItem('masar_appv');}catch(e){}
-        if(stored===null){ try{localStorage.setItem('masar_appv',latest);}catch(e){} return; }
-        if(latest!==stored){ if(modalOpen()) return; try{localStorage.setItem('masar_appv',latest);}catch(e){} location.replace(location.pathname+'?cb='+encodeURIComponent(latest)); }
+        if(latest!==APP_BUILD){
+          if(modalOpen()) return;
+          var k='masar_rl_'+latest, last=0; try{last=+(sessionStorage.getItem(k))||0;}catch(e){}
+          if(Date.now()-last < 120000) return;
+          try{sessionStorage.setItem(k,String(Date.now()));}catch(e){}
+          location.replace(location.pathname+'?cb='+encodeURIComponent(latest)+'&t='+Date.now());
+        }
       }).catch(function(){});
     }catch(e){}
   }
   check();
-  setInterval(check, 60000);
+  setInterval(check, 30000);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(); });
   window.addEventListener('focus', check);
 })();
