@@ -6,8 +6,24 @@
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <title>مسار · Masar — تتبّع التوصيل</title>
 <script>
-/* Auto-update: fetch the live version and reload once if this page is stale (bypasses browser cache). */
-(function(){try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;var latest=String(d.v||'');if(!latest)return;var stored=null;try{stored=localStorage.getItem('masar_appv');}catch(e){}if(stored===null){try{localStorage.setItem('masar_appv',latest);}catch(e){}return;}if(latest!==stored){try{localStorage.setItem('masar_appv',latest);}catch(e){}location.replace(location.pathname+'?cb='+encodeURIComponent(latest));}}).catch(function(){});}catch(e){}})();
+/* Auto-update: on load, every 60s, and when the tab regains focus, fetch the live version and reload if stale (bypassing browser cache). Defers while a modal/form is open so it never interrupts typing. */
+(function(){
+  function modalOpen(){ try{ var m=document.getElementById('modalRoot'); return !!(m && m.innerHTML && m.innerHTML.trim().length); }catch(e){ return false; } }
+  function check(){
+    try{
+      fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+        if(!d) return; var latest=String(d.v||''); if(!latest) return;
+        var stored=null; try{stored=localStorage.getItem('masar_appv');}catch(e){}
+        if(stored===null){ try{localStorage.setItem('masar_appv',latest);}catch(e){} return; }
+        if(latest!==stored){ if(modalOpen()) return; try{localStorage.setItem('masar_appv',latest);}catch(e){} location.replace(location.pathname+'?cb='+encodeURIComponent(latest)); }
+      }).catch(function(){});
+    }catch(e){}
+  }
+  check();
+  setInterval(check, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(); });
+  window.addEventListener('focus', check);
+})();
 </script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
