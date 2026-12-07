@@ -218,12 +218,6 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:none;border-color:var(-
           <div class="stat a"><div class="n" id="sPen">0</div><div class="l" data-t="pending">قيد الانتظار</div></div>
           <div class="stat r"><div class="n" id="sFail">0</div><div class="l" data-t="failed">فشل التسليم</div></div>
         </div>
-        <div class="sec-title"><span data-t="quickActions">إجراءات سريعة</span><span class="ln"></span></div>
-        <button class="btn block primary" id="addBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="addCustomer">إضافة زبون / طلب</span></button>
-        <div class="row" style="gap:9px">
-          <button class="btn" style="flex:1" id="optBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M7 12h10M11 18h2"/></svg><span data-t="optimize">تحسين المسار</span></button>
-          <button class="btn" style="flex:1" id="depotBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg><span data-t="setDepot">المستودع</span></button>
-        </div>
         <div class="sec-title"><span data-t="activeVehicles">المركبات النشطة</span><span class="ln"></span></div>
         <div id="ovVehicles"></div>
       </div>
@@ -1044,11 +1038,11 @@ function wire(){
   document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
   document.querySelectorAll("#langSeg button").forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;localStorage.setItem("masar_lang",LANG);renderAll();});
   document.querySelectorAll(".panel-head .tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-  document.getElementById("addBtn").onclick=()=>openCustomerModal(null);
+  { const e=document.getElementById("addBtn"); if(e) e.onclick=()=>openCustomerModal(null); }
   document.getElementById("addBtn2").onclick=()=>openCustomerModal(null);
   document.getElementById("fabAdd").onclick=()=>openCustomerModal(null);
-  document.getElementById("optBtn").onclick=optimizeRoute;
-  document.getElementById("depotBtn").onclick=openDepotModal;
+  { const e=document.getElementById("optBtn"); if(e) e.onclick=optimizeRoute; }
+  { const e=document.getElementById("depotBtn"); if(e) e.onclick=openDepotModal; }
   document.getElementById("addClientBtn").onclick=()=>openClientModal(null);
   { const db=document.getElementById("delClientTopBtn"); if(db) db.onclick=openDeleteClientModal; }
   document.getElementById("quickRouteBtn").onclick=()=>{ if(S.customers.filter(c=>c.lat!=null&&(c.status||"pending")!=="delivered").length<2){ toast(t("needRouteStops")); switchTab("clients"); return; } optimizeRoute(); switchTab("stops"); };
