@@ -299,7 +299,7 @@ const I18N = {
     tabOverview:"نظرة عامة", tabStops:"الطلبات", tabVehicles:"المركبات",
     customers:"إجمالي الزبائن", delivered:"تم التسليم", pending:"قيد الانتظار", failed:"فشل التسليم",
     progress:"تقدّم اليوم", routeDist:"طول المسار", quickActions:"إجراءات سريعة",
-    addCustomer:"إضافة زبون / طلب", optimize:"تحسين المسار", setDepot:"المستودع", pickClient:"اختر الزبون من الدليل", manualClient:"— زبون جديد (يدوي) —", clientSearchPh:"اكتب اسم الصالون أو البلدية أو الهاتف…", noMatch:"غير موجود في الدليل", selectedClient:"الزبون المختار", addAsNew:"أضِفه كزبون جديد للدليل", notInListHint:"لم تجده؟ اكتب اسمه بالأسفل أو اضغط «أضِفه كزبون جديد» — يُحفظ في الدليل تلقائيًا عند الحفظ.", newClientBadge:"زبون جديد — املأ البيانات وحدّد الموقع (سيُضاف للدليل)", addedToDir:"أُضيف إلى دليل الزبائن ✓", geoFromAddr:"تحديد من العنوان", delClientTop:"🗑 حذف زبون من الدليل", delClientTitle:"حذف زبون من الدليل", delClientHint:"ابحث عن الزبون ثم اضغط «حذف» بجانبه. يمكنك حذف أكثر من زبون دون إغلاق النافذة.", closeBtn:"إغلاق",
+    addCustomer:"إضافة زبون / طلب", optimize:"تحسين المسار", setDepot:"المستودع", pickClient:"اختر الزبون من الدليل", manualClient:"— زبون جديد (يدوي) —", clientSearchPh:"اكتب اسم الصالون أو البلدية أو الهاتف…", noMatch:"غير موجود في الدليل", selectedClient:"الزبون المختار", addAsNew:"أضِفه كزبون جديد للدليل", notInListHint:"لم تجده في الدليل؟ اضغط «➕ زبون جديد للدليل» لإضافته أولًا، ثم اختره هنا.", newClientBadge:"زبون جديد — املأ البيانات وحدّد الموقع (سيُضاف للدليل)", pickFirst:"اختر زبونًا من الدليل أولًا.", locFromDir:"📍 الموقع محدّد من الدليل ✓", pickForLoc:"اختر الزبون لتحديد موقعه تلقائيًا.", addedToDir:"أُضيف إلى دليل الزبائن ✓", geoFromAddr:"تحديد من العنوان", delClientTop:"🗑 حذف زبون من الدليل", delClientTitle:"حذف زبون من الدليل", delClientHint:"ابحث عن الزبون ثم اضغط «حذف» بجانبه. يمكنك حذف أكثر من زبون دون إغلاق النافذة.", closeBtn:"إغلاق",
     activeVehicles:"المركبات النشطة", deliveryList:"قائمة التسليم", allVehicles:"كل المركبات",
     vehHint:"لتظهر المركبة هنا، افتح تطبيق السائق على هاتفه واضغط «بدء المناوبة».",
     driverPanel:"لوحة السائق", driverSub:"شارك موقعك لحظياً مع فريق المتابعة", editDriver:"بياناتي",
@@ -350,7 +350,7 @@ const I18N = {
     tabOverview:"Aperçu", tabStops:"Commandes", tabVehicles:"Véhicules",
     customers:"Total clients", delivered:"Livrées", pending:"En attente", failed:"Échecs",
     progress:"Progression du jour", routeDist:"Distance tournée", quickActions:"Actions rapides",
-    addCustomer:"Ajouter client / commande", optimize:"Optimiser la tournée", setDepot:"Dépôt", pickClient:"Choisir le client du répertoire", manualClient:"— Nouveau client (manuel) —", clientSearchPh:"Nom du salon, commune ou téléphone…", noMatch:"Introuvable dans le répertoire", selectedClient:"Client sélectionné", addAsNew:"Ajouter comme nouveau client", notInListHint:"Introuvable ? Saisissez son nom ci-dessous ou cliquez « Ajouter » — il sera enregistré dans le répertoire.", newClientBadge:"Nouveau client — remplissez et placez-le (ajouté au répertoire)", addedToDir:"Ajouté au répertoire ✓", geoFromAddr:"Localiser via l’adresse", delClientTop:"🗑 Supprimer un client", delClientTitle:"Supprimer un client du répertoire", delClientHint:"Cherchez le client puis cliquez « Suppr. » à côté. Vous pouvez en supprimer plusieurs sans fermer.", closeBtn:"Fermer",
+    addCustomer:"Ajouter client / commande", optimize:"Optimiser la tournée", setDepot:"Dépôt", pickClient:"Choisir le client du répertoire", manualClient:"— Nouveau client (manuel) —", clientSearchPh:"Nom du salon, commune ou téléphone…", noMatch:"Introuvable dans le répertoire", selectedClient:"Client sélectionné", addAsNew:"Ajouter comme nouveau client", notInListHint:"Introuvable ? Cliquez « ➕ Nouveau client » pour l’ajouter d’abord, puis sélectionnez-le ici.", newClientBadge:"Nouveau client — remplissez et placez-le (ajouté au répertoire)", pickFirst:"Choisissez d’abord un client du répertoire.", locFromDir:"📍 Position issue du répertoire ✓", pickForLoc:"Choisissez le client pour placer sa position automatiquement.", addedToDir:"Ajouté au répertoire ✓", geoFromAddr:"Localiser via l’adresse", delClientTop:"🗑 Supprimer un client", delClientTitle:"Supprimer un client du répertoire", delClientHint:"Cherchez le client puis cliquez « Suppr. » à côté. Vous pouvez en supprimer plusieurs sans fermer.", closeBtn:"Fermer",
     activeVehicles:"Véhicules actifs", deliveryList:"Liste des livraisons", allVehicles:"Tous les véhicules",
     vehHint:"Pour voir un véhicule ici, ouvrez l’app chauffeur sur son téléphone et appuyez « Démarrer ».",
     driverPanel:"Espace chauffeur", driverSub:"Partagez votre position en direct avec la supervision", editDriver:"Mes infos",
@@ -833,13 +833,10 @@ function openCustomerModal(existing){
   <div class="mbody">
     <label class="fld">${esc(t("pickClient"))}<input class="in" id="clientQuery" value="${esc(existing&&existing.clientId?existing.name||"":"")}" placeholder="${esc(t("clientSearchPh"))}" autocomplete="off"></label>
     <div id="pickResults" class="pickres"></div>
-    <div style="font-size:11px;color:var(--mut2);margin-top:3px">${esc(t("notInListHint"))}</div>
+    <div class="row" style="align-items:center;gap:8px;margin-top:3px"><div style="font-size:11px;color:var(--mut2);flex:1">${esc(t("notInListHint"))}</div><button type="button" class="btn sm" id="addDirBtn" style="white-space:nowrap;background:rgba(96,165,250,.14);color:#60a5fa;border:1px solid rgba(96,165,250,.4)">➕ ${esc(t("addClient"))}</button></div>
     <div id="pickBadge" class="pick-badge" style="display:none"></div>
-    <label class="fld">${esc(t("fName"))}<input class="in" id="fName" value="${esc(existing?existing.name:"")}"></label>
-    <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel" dir="ltr" style="text-align:start"></label>
-    <label class="fld">${esc(t("fAddr"))}<input class="in" id="fAddr" value="${esc(existing?existing.address||"":"")}"></label>
     <label class="fld">${esc(t("fVehicle"))}<select class="in" id="fVehicle"><option value="">${esc(t("anyVehicle"))}</option>${vopts}</select></label>
-    <div class="hint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7z"/><circle cx="12" cy="9" r="2"/></svg><span id="locStatus">${esc(formLoc?t("picked"):t("placeHintOrder"))}</span><button type="button" class="btn sm" id="geoBtn" style="margin-inline-start:auto;background:#f59e0b;color:#231500;font-weight:700;white-space:nowrap;border:0">📍 ${esc(t("geoFromAddr"))}</button></div>
+    <div class="hint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7z"/><circle cx="12" cy="9" r="2"/></svg><span id="locStatus">${esc(formLoc?t("locFromDir"):t("pickForLoc"))}</span></div>
   </div>
   <div class="mfoot"><button class="btn primary" style="flex:1" id="fSave">${esc(t("save"))}</button><button class="btn ghost" id="fCancel">${esc(t("cancel"))}</button></div>`);
   S.picking="customer";
@@ -847,19 +844,9 @@ function openCustomerModal(existing){
     function showBadge(cl){ badge.style.display="block"; badge.innerHTML="✓ "+esc(t("selectedClient"))+": <b>"+esc(cl.name||"")+"</b>"+(cl.commune?' <span style="opacity:.8;font-weight:400">— '+esc(cl.commune)+'</span>':""); }
     function selectClient(cl){
       pickedClientId=cl.id;
-      document.getElementById("fName").value=cl.name||"";
-      document.getElementById("fPhone").value=cl.phone||"";
-      document.getElementById("fAddr").value=cl.address||"";
-      if(cl.lat!=null) setFormLoc(cl.lat,cl.lng);
+      if(cl.lat!=null){ formLoc={lat:cl.lat,lng:cl.lng}; if(map){ try{ map.flyTo([cl.lat,cl.lng],15); }catch(e){} } }
+      const st=document.getElementById("locStatus"); if(st){ st.textContent=t(cl.lat!=null?"locFromDir":"pickForLoc"); st.style.color=cl.lat!=null?"var(--green)":"var(--mut)"; }
       qInput.value=cl.name||""; resBox.style.display="none"; showBadge(cl);
-    }
-    function startAddNew(seed){
-      pickedClientId=null; qInput.value=seed||"";
-      resBox.style.display="none";
-      document.getElementById("fName").value=seed||"";
-      badge.style.display="block"; badge.style.background="rgba(96,165,250,.12)"; badge.style.borderColor="rgba(96,165,250,.45)"; badge.style.color="#60a5fa";
-      badge.innerHTML="➕ "+esc(t("newClientBadge"));
-      const fp=document.getElementById("fPhone"); if(fp) fp.focus();
     }
     function renderResults(){
       const q=(qInput.value||"").trim().toLowerCase();
@@ -870,42 +857,31 @@ function openCustomerModal(existing){
         if(qd.length>=3 && (c.phone||"").replace(/\D/g,"").indexOf(qd)>=0) return true;
         return false;
       }).sort((a,b)=>(a.name||"").localeCompare(b.name||"")).slice(0,10);
-      if(!ms.length){ resBox.innerHTML='<div class="pick-empty">'+esc(t("noMatch"))+'</div><div class="pick-row" id="addNewRow" style="border-color:#60a5fa"><div class="pr-nm" style="color:#60a5fa">➕ '+esc(t("addAsNew"))+'</div><div class="pr-meta">'+esc(qInput.value.trim())+'</div></div>'; resBox.style.display="flex"; const an=document.getElementById("addNewRow"); if(an) an.onclick=()=>startAddNew(qInput.value.trim()); return; }
+      if(!ms.length){ resBox.innerHTML='<div class="pick-empty">'+esc(t("noMatch"))+'</div><div class="pick-row" id="addNewRow" style="border-color:#60a5fa"><div class="pr-nm" style="color:#60a5fa">➕ '+esc(t("addAsNew"))+'</div><div class="pr-meta">'+esc(qInput.value.trim())+'</div></div>'; resBox.style.display="flex"; const an=document.getElementById("addNewRow"); if(an) an.onclick=()=>openClientModal(null,qInput.value.trim()); return; }
       resBox.innerHTML=ms.map(c=>'<div class="pick-row" data-id="'+esc(c.id)+'"><div class="pr-nm">'+esc(c.name||"")+'</div><div class="pr-meta">'+esc([c.commune,c.wilaya].filter(Boolean).join("، "))+(c.phone?' · <bdi dir="ltr">'+esc(c.phone)+'</bdi>':'')+'</div></div>').join("");
       resBox.style.display="flex";
       resBox.querySelectorAll(".pick-row").forEach(r=>r.onclick=()=>{ const cl=S.clients.find(c=>c.id===r.getAttribute("data-id")); if(cl) selectClient(cl); });
     }
     qInput.addEventListener("input",()=>{ pickedClientId=null; badge.style.display="none"; renderResults(); });
     qInput.addEventListener("focus",renderResults);
+    const adb=document.getElementById("addDirBtn"); if(adb) adb.onclick=()=>openClientModal(null,(qInput.value||"").trim());
     if(existing&&existing.clientId){ const ec=S.clients.find(c=>c.id===existing.clientId); if(ec) showBadge(ec); }
   }
-  ["fLat","fLng"].forEach(idd=>{var el=document.getElementById(idd); if(el) el.addEventListener("input",()=>{ const la=parseFloat(document.getElementById("fLat").value),lo=parseFloat(document.getElementById("fLng").value); if(!isNaN(la)&&!isNaN(lo)){formLoc={lat:la,lng:lo};const st=document.getElementById("locStatus");st.textContent=t("picked");st.style.color="var(--green)";} });});
-  { const gb=document.getElementById("geoBtn"); if(gb) gb.onclick=async()=>{
-      const nm=document.getElementById("fName").value.trim(), ad=document.getElementById("fAddr").value.trim();
-      if(!ad&&!nm){ toast(t("needName")); return; }
-      gb.disabled=true; gb.style.opacity=".6"; const st=document.getElementById("locStatus"); if(st){ st.textContent=t("locating"); st.style.color="var(--mut)"; }
-      const r=await geocodeOSM({address:ad||nm, commune:"", wilaya:""});
-      gb.disabled=false; gb.style.opacity="1";
-      if(r){ setFormLoc(r.lat,r.lng); if(map){ try{ map.flyTo([r.lat,r.lng],15); }catch(e){} } toast(t("located")); }
-      else { if(st){ st.textContent=t("locateFail"); st.style.color="var(--amber)"; } toast(t("locateFail")); }
-    }; }
   document.getElementById("fCancel").onclick=closeModal;
   document.getElementById("fSave").onclick=()=>{
-    const name=document.getElementById("fName").value.trim(); if(!name){toast(t("needName"));return;} if(!formLoc){toast(t("needLoc"));return;}
-    const ph=document.getElementById("fPhone").value.trim(), ad=document.getElementById("fAddr").value.trim();
-    const pr=pickedClientId?((S.clients.find(c=>c.id===pickedClientId)||{}).products||""):"";
-    let cid=pickedClientId;
-    if(!cid && !existing){ cid="cl_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); saveClient({ id:cid, name, phone:ph, products:pr, address:ad, lat:formLoc.lat, lng:formLoc.lng }); toast(t("addedToDir")); }
-    saveCustomer({ id: existing?existing.id:uid(), clientId: cid||null, name, phone:ph, products:pr, address:ad, vehicle:document.getElementById("fVehicle").value, lat:formLoc.lat, lng:formLoc.lng, status: existing?existing.status:"pending", order: existing&&existing.order!=null?existing.order:S.customers.length });
+    const cl = pickedClientId ? S.clients.find(c=>c.id===pickedClientId) : null;
+    if(!cl){ toast(t("pickFirst")); return; }
+    if(cl.lat==null){ toast(t("needLoc")); return; }
+    saveCustomer({ id: existing?existing.id:uid(), clientId: cl.id, name: cl.name||"", phone: cl.phone||"", products: cl.products||"", address: cl.address||"", vehicle:document.getElementById("fVehicle").value, lat:cl.lat, lng:cl.lng, status: existing?existing.status:"pending", order: existing&&existing.order!=null?existing.order:S.customers.length });
     toast(t("savedOk")); closeModal();
   };
   closePanelMobile();
 }
-function openClientModal(existing){
+function openClientModal(existing,seed){
   const ed=!!existing; formLoc = existing&&existing.lat!=null? {lat:existing.lat,lng:existing.lng}:null;
   modal(`<h3>${esc(ed?t("editClientTitle"):t("addClientTitle"))}</h3>
   <div class="mbody">
-    <label class="fld">${esc(t("fName"))}<input class="in" id="fName" value="${esc(existing?existing.name:"")}"></label>
+    <label class="fld">${esc(t("fName"))}<input class="in" id="fName" value="${esc(existing?existing.name:(seed||""))}"></label>
     <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel" dir="ltr" style="text-align:start"></label>
     <label class="fld">${esc(t("fProducts"))}<input class="in" id="fProducts" value="${esc(existing?existing.products||"":"")}"></label>
     <label class="fld">${esc(t("fAddr"))}<input class="in" id="fAddr" value="${esc(existing?existing.address||"":"")}"></label>
