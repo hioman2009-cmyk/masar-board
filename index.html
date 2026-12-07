@@ -313,7 +313,7 @@ const I18N = {
     drvTitle:"بيانات السائق", fDriverName:"اسم السائق", fPlate:"اسم/رقم المركبة", confirm:"تأكيد",
     depotTitle:"موقع المستودع", depotHint:"انقر على الخريطة لتحديد نقطة انطلاق المسار (المستودع).", clearDepot:"حذف المستودع", depotName:"المستودع",
     needLoc:"حدِّد موقع الزبون أولاً.", needName:"أدخل اسم الزبون.",
-    savedOk:"تم الحفظ", deletedOk:"تم الحذف", confirmDel:"حذف هذا الطلب نهائياً؟",
+    savedOk:"تم الحفظ", deletedOk:"تم الحذف", confirmDel:"حذف هذا الطلب نهائياً؟", confirmDelClient:"حذف هذا الزبون من الدليل نهائياً؟",
     gpsOn:"المشاركة مفعّلة — موقعك يُرسل لحظياً", gpsOff:"أوقفت مشاركة الموقع",
     keepOpen:"المشاركة مفعّلة ✓ الشاشة لن تنطفئ تلقائياً. أبقِ التطبيق مفتوحاً أثناء القيادة؛ إذا خرجت منه يتوقّف الإرسال مؤقتاً ويعود عند رجوعك.",
     keepOpenApp:"التتبّع الخلفي مفعّل ✓ يعمل حتى لو قفلت الشاشة أو خرجت من التطبيق. سيظهر إشعار دائم طوال المناوبة.",
@@ -363,7 +363,7 @@ const I18N = {
     drvTitle:"Infos chauffeur", fDriverName:"Nom du chauffeur", fPlate:"Nom / n° du véhicule", confirm:"Confirmer",
     depotTitle:"Emplacement du dépôt", depotHint:"Cliquez sur la carte pour définir le départ (dépôt).", clearDepot:"Supprimer le dépôt", depotName:"Dépôt",
     needLoc:"Placez d’abord le client.", needName:"Saisissez le nom du client.",
-    savedOk:"Enregistré", deletedOk:"Supprimé", confirmDel:"Supprimer définitivement cette commande ?",
+    savedOk:"Enregistré", deletedOk:"Supprimé", confirmDel:"Supprimer définitivement cette commande ?", confirmDelClient:"Supprimer définitivement ce client du répertoire ?",
     gpsOn:"Partage activé — position envoyée en direct", gpsOff:"Partage de position arrêté",
     keepOpen:"Partage actif ✓ L’écran ne s’éteindra pas. Gardez l’app ouverte ; si vous la quittez, l’envoi se met en pause et reprend à votre retour.",
     keepOpenApp:"Suivi en arrière-plan actif ✓ Fonctionne même écran verrouillé ou app fermée. Une notification reste affichée pendant la tournée.",
@@ -668,7 +668,7 @@ function renderClients(){
     acts.appendChild(mk("ghost",t("mapsLink"),()=>window.open(clientMapsLink(cl),"_blank")));
     if(hasLoc) acts.appendChild(mk("ghost",t("navigate"),()=>openNav(cl.lat,cl.lng)));
     acts.appendChild(mk("ghost","✎",()=>openClientModal(cl)));
-    acts.appendChild(mk("ghost","🗑",()=>{ if(confirm(t("confirmDel"))){removeClient(cl.id);toast(t("deletedOk"));} }));
+    acts.appendChild(mk("ghost","🗑",()=>{ if(confirm(t("confirmDelClient"))){removeClient(cl.id);toast(t("deletedOk"));} }));
     body.appendChild(acts); d.appendChild(body);
     d.addEventListener("click",ev=>{ if(ev.target.closest("button"))return; if(hasLoc&&map){map.flyTo([cl.lat,cl.lng],15);closePanelMobile();} });
     box.appendChild(d);
@@ -903,12 +903,21 @@ function openClientModal(existing){
     <label class="fld">${esc(t("fPhone"))}<input class="in" id="fPhone" value="${esc(existing?existing.phone||"":"")}" inputmode="tel" dir="ltr" style="text-align:start"></label>
     <label class="fld">${esc(t("fProducts"))}<input class="in" id="fProducts" value="${esc(existing?existing.products||"":"")}"></label>
     <label class="fld">${esc(t("fAddr"))}<input class="in" id="fAddr" value="${esc(existing?existing.address||"":"")}"></label>
-    <div class="hint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7z"/><circle cx="12" cy="9" r="2"/></svg><span id="locStatus">${esc(formLoc?t("picked"):t("placeHint"))}</span></div>
+    <div class="hint"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7z"/><circle cx="12" cy="9" r="2"/></svg><span id="locStatus">${esc(formLoc?t("picked"):t("placeHint"))}</span><button type="button" class="btn sm" id="geoBtn" style="margin-inline-start:auto;background:#f59e0b;color:#231500;font-weight:700;white-space:nowrap;border:0">📍 ${esc(t("geoFromAddr"))}</button></div>
     <div class="row" style="gap:10px"><label class="fld" style="flex:1">${esc(t("fLat"))}<input class="in" id="fLat" inputmode="decimal" value="${formLoc?formLoc.lat.toFixed(6):""}"></label><label class="fld" style="flex:1">${esc(t("fLng"))}<input class="in" id="fLng" inputmode="decimal" value="${formLoc?formLoc.lng.toFixed(6):""}"></label></div>
   </div>
   <div class="mfoot"><button class="btn primary" style="flex:1" id="fSave">${esc(t("save"))}</button><button class="btn ghost" id="fCancel">${esc(t("cancel"))}</button></div>`);
   S.picking="customer";
   ["fLat","fLng"].forEach(idd=>document.getElementById(idd).addEventListener("input",()=>{ const la=parseFloat(document.getElementById("fLat").value),lo=parseFloat(document.getElementById("fLng").value); if(!isNaN(la)&&!isNaN(lo)){formLoc={lat:la,lng:lo};const st=document.getElementById("locStatus");st.textContent=t("picked");st.style.color="var(--green)";} }));
+  { const gb=document.getElementById("geoBtn"); if(gb) gb.onclick=async()=>{
+      const nm=document.getElementById("fName").value.trim(), ad=document.getElementById("fAddr").value.trim();
+      if(!ad&&!nm){ toast(t("needName")); return; }
+      gb.disabled=true; gb.style.opacity=".6"; const st=document.getElementById("locStatus"); if(st){ st.textContent=t("locating"); st.style.color="var(--mut)"; }
+      const r=await geocodeOSM({address:ad||nm, commune:"", wilaya:""});
+      gb.disabled=false; gb.style.opacity="1";
+      if(r){ setFormLoc(r.lat,r.lng); if(map){ try{ map.flyTo([r.lat,r.lng],15); }catch(e){} } toast(t("located")); }
+      else { if(st){ st.textContent=t("locateFail"); st.style.color="var(--amber)"; } toast(t("locateFail")); }
+    }; }
   document.getElementById("fCancel").onclick=closeModal;
   document.getElementById("fSave").onclick=()=>{
     const name=document.getElementById("fName").value.trim(); if(!name){toast(t("needName"));return;} if(!formLoc){toast(t("needLoc"));return;}
