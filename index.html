@@ -8,7 +8,7 @@
 <script>
 /* Auto-update: compares the RUNNING build (APP_BUILD, baked into each deploy) against the live version.json and reloads with a cache-busting URL whenever they differ — on load, every 30s, on focus and on return to the tab. Because it checks the loaded code itself (not a stored copy of the server version), a stale cached page always self-corrects. A 2-min per-version guard prevents a reload loop while a new deploy is still propagating. Defers only while a modal is open so it never interrupts typing. */
 (function(){
-  var APP_BUILD = "20"; /* MUST match version.json on every deploy */
+  var APP_BUILD = "21"; /* MUST match version.json on every deploy */
   function modalOpen(){ try{ var m=document.getElementById('modalRoot'); return !!(m && m.innerHTML && m.innerHTML.trim().length); }catch(e){ return false; } }
   function check(){
     try{
@@ -188,10 +188,6 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:none;border-color:var(-
       <div><h1 data-t="appName">مسار</h1><p data-t="tagline">تتبّع مسار التوصيل</p></div>
     </div>
     <div class="status"><span class="dot" id="connDot"></span><span id="connTxt" data-t="connecting">جارٍ الاتصال…</span></div>
-    <div class="seg" id="modeSeg">
-      <button data-mode="supervision" class="active" data-t="modeSupervision">المتابعة</button>
-      <button data-mode="driver" data-t="modeDriver">السائق</button>
-    </div>
     <div class="lang" id="langSeg">
       <button data-lang="ar" class="active">ع</button>
       <button data-lang="fr">FR</button>
@@ -404,7 +400,7 @@ function BG(){ return (window.Capacitor && window.Capacitor.Plugins && window.Ca
 const DEV = JSON.parse(localStorage.getItem("masar_driver")||"null") || {id:"v_"+Math.random().toString(36).slice(2,9), name:"", driver:""};
 function saveDev(){localStorage.setItem("masar_driver",JSON.stringify(DEV));}
 const S = {
-  mode: localStorage.getItem("masar_mode") || (IS_NATIVE?"driver":"supervision"),
+  mode: IS_NATIVE?"driver":"supervision", /* الوضع يُحدَّد بالجهاز: التطبيق المثبّت = سائق، المتصفّح = متابعة */
   customers: JSON.parse(localStorage.getItem("masar_customers")||"[]"),
   clients: JSON.parse(localStorage.getItem("masar_clients")||"[]"),
   vehicles: {},
@@ -1014,8 +1010,7 @@ async function openProofView(c){
 function toast(m){const e=document.getElementById("toast");if(!e)return;e.textContent=m;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2800);}
 function applyLang(){ document.documentElement.lang=LANG; document.documentElement.dir=LANG==="ar"?"rtl":"ltr"; document.querySelectorAll("[data-t]").forEach(el=>{el.textContent=t(el.getAttribute("data-t"));}); document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("active",b.dataset.lang===LANG)); setConn(); updateShiftBtn(); if(map) setTimeout(()=>map.invalidateSize(),50); }
 function setMode(m){
-  S.mode=m; localStorage.setItem("masar_mode",m);
-  document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
+  S.mode=m;
   const drv=document.getElementById("driverView"),pan=document.getElementById("panel"),mt=document.getElementById("mobileTabs"),fab=document.getElementById("fabAdd");
   if(m==="driver"){ drv.classList.remove("hidden"); pan.classList.add("hidden"); mt.classList.add("hidden"); fab.classList.add("hidden"); renderDriver(); }
   else{ drv.classList.add("hidden"); pan.classList.remove("hidden"); mt.classList.remove("hidden"); fab.classList.remove("hidden"); renderAll(); }
@@ -1024,7 +1019,6 @@ function setMode(m){
 function switchTab(tab){ S.tab=tab; document.querySelectorAll(".panel-head .tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab)); ["overview","stops","vehicles"].forEach(x=>{var el=document.getElementById("tab-"+x); if(el) el.classList.toggle("hidden",x!==tab);}); }
 function closePanelMobile(){ if(window.innerWidth<=820){ document.getElementById("panel").classList.remove("open"); document.querySelectorAll("#mobileTabs button").forEach(b=>b.classList.toggle("active",b.dataset.mt==="map")); } }
 function wire(){
-  document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
   document.querySelectorAll("#langSeg button").forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;localStorage.setItem("masar_lang",LANG);renderAll();});
   document.querySelectorAll(".panel-head .tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
   { const e=document.getElementById("addBtn"); if(e) e.onclick=()=>openCustomerModal(null); }
