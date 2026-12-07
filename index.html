@@ -6,9 +6,11 @@
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <title>مسار · Masar — تتبّع التوصيل</title>
 <script>
+/* Persist the app role from the launch URL (?app=driver | ?app=supervision) so it survives the auto-update reload, which drops the query string. The driver APK loads the board with no ?app; the supervision APK loads it with ?app=supervision. */
+(function(){ try{ var p=new URLSearchParams(location.search).get('app'); if(p==='driver'||p==='supervision') localStorage.setItem('masar_role',p); }catch(e){} })();
 /* Auto-update: compares the RUNNING build (APP_BUILD, baked into each deploy) against the live version.json and reloads with a cache-busting URL whenever they differ — on load, every 30s, on focus and on return to the tab. Because it checks the loaded code itself (not a stored copy of the server version), a stale cached page always self-corrects. A 2-min per-version guard prevents a reload loop while a new deploy is still propagating. Defers only while a modal is open so it never interrupts typing. */
 (function(){
-  var APP_BUILD = "21"; /* MUST match version.json on every deploy */
+  var APP_BUILD = "22"; /* MUST match version.json on every deploy */
   function modalOpen(){ try{ var m=document.getElementById('modalRoot'); return !!(m && m.innerHTML && m.innerHTML.trim().length); }catch(e){ return false; } }
   function check(){
     try{
@@ -392,6 +394,7 @@ function t(k,vars){let s=(I18N[LANG]&&I18N[LANG][k])||(I18N.ar[k])||k;if(vars)fo
 
 /* ============================ Platform ============================ */
 const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform==="function" && window.Capacitor.isNativePlatform());
+const APP_ROLE = (function(){ try{ var p=new URLSearchParams(location.search).get('app'); if(p==='driver'||p==='supervision') return p; var s=localStorage.getItem('masar_role'); if(s==='driver'||s==='supervision') return s; }catch(e){} return null; })();
 /* Simple access gate (web only). Stores only a SHA-256 hash, not the code. Change the code by asking to regenerate this hash. */
 const ACCESS_HASH = "0d39f0409bacfd9e986752ab2d1581a5841b3c2bd2fd40f7a443286c190f8024";
 function BG(){ return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundGeolocation) || null; }
@@ -400,7 +403,7 @@ function BG(){ return (window.Capacitor && window.Capacitor.Plugins && window.Ca
 const DEV = JSON.parse(localStorage.getItem("masar_driver")||"null") || {id:"v_"+Math.random().toString(36).slice(2,9), name:"", driver:""};
 function saveDev(){localStorage.setItem("masar_driver",JSON.stringify(DEV));}
 const S = {
-  mode: IS_NATIVE?"driver":"supervision", /* الوضع يُحدَّد بالجهاز: التطبيق المثبّت = سائق، المتصفّح = متابعة */
+  mode: APP_ROLE || (IS_NATIVE?"driver":"supervision"), /* الوضع: ?app= في رابط التطبيق أولًا، وإلا الجهاز (تطبيق مثبّت = سائق، متصفّح = متابعة) */
   customers: JSON.parse(localStorage.getItem("masar_customers")||"[]"),
   clients: JSON.parse(localStorage.getItem("masar_clients")||"[]"),
   vehicles: {},
