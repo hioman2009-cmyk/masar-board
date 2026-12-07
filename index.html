@@ -668,7 +668,7 @@ function renderClients(){
     acts.appendChild(mk("ghost",t("mapsLink"),()=>window.open(clientMapsLink(cl),"_blank")));
     if(hasLoc) acts.appendChild(mk("ghost",t("navigate"),()=>openNav(cl.lat,cl.lng)));
     acts.appendChild(mk("ghost","✎",()=>openClientModal(cl)));
-    acts.appendChild(mk("ghost","🗑",()=>{ if(confirm(t("confirmDelClient"))){removeClient(cl.id);toast(t("deletedOk"));} }));
+    acts.appendChild(mk("red","🗑 "+t("del"),()=>{ if(confirm(t("confirmDelClient"))){removeClient(cl.id);toast(t("deletedOk"));} }));
     body.appendChild(acts); d.appendChild(body);
     d.addEventListener("click",ev=>{ if(ev.target.closest("button"))return; if(hasLoc&&map){map.flyTo([cl.lat,cl.lng],15);closePanelMobile();} });
     box.appendChild(d);
