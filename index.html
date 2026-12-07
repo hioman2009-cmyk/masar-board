@@ -245,6 +245,7 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:none;border-color:var(-
         <button class="btn block green" id="quickRouteBtn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg><span data-t="quickRoute">🧭 بناء المسار السريع</span></button>
         <button class="btn block" id="autoLocateBtn" style="background:#f59e0b;color:#231500;font-weight:800"><span data-t="autoLocateAll">📍 تحديد مواقع الزبائن تلقائيًا</span></button>
         <div id="autoLocateStatus" style="font-size:11.5px;color:var(--mut2);text-align:center;min-height:15px;margin:-2px 0 4px"></div>
+        <button class="btn block" id="delClientTopBtn" style="background:transparent;color:var(--red);border:1px solid #5b2330;font-weight:800"><span data-t="delClientTop">🗑 حذف زبون من الدليل</span></button>
         <div class="row" style="gap:7px"><input class="in" id="clientSearch" placeholder="بحث…" style="flex:1"></div>
         <div class="sec-title"><span data-t="clientsDir">دليل الزبائن</span><span class="ln"></span><span id="clientsCount" style="color:var(--mut);font-weight:700"></span></div>
         <div id="clientsList" style="display:flex;flex-direction:column;gap:9px"></div>
@@ -293,7 +294,7 @@ const I18N = {
     tabOverview:"نظرة عامة", tabStops:"الطلبات", tabVehicles:"المركبات",
     customers:"إجمالي الزبائن", delivered:"تم التسليم", pending:"قيد الانتظار", failed:"فشل التسليم",
     progress:"تقدّم اليوم", routeDist:"طول المسار", quickActions:"إجراءات سريعة",
-    addCustomer:"إضافة زبون / طلب", optimize:"تحسين المسار", setDepot:"المستودع", pickClient:"اختر الزبون من الدليل", manualClient:"— زبون جديد (يدوي) —", clientSearchPh:"اكتب اسم الصالون أو البلدية أو الهاتف…", noMatch:"غير موجود في الدليل", selectedClient:"الزبون المختار", addAsNew:"أضِفه كزبون جديد للدليل", notInListHint:"لم تجده؟ اكتب اسمه بالأسفل أو اضغط «أضِفه كزبون جديد» — يُحفظ في الدليل تلقائيًا عند الحفظ.", newClientBadge:"زبون جديد — املأ البيانات وحدّد الموقع (سيُضاف للدليل)", addedToDir:"أُضيف إلى دليل الزبائن ✓", geoFromAddr:"تحديد من العنوان",
+    addCustomer:"إضافة زبون / طلب", optimize:"تحسين المسار", setDepot:"المستودع", pickClient:"اختر الزبون من الدليل", manualClient:"— زبون جديد (يدوي) —", clientSearchPh:"اكتب اسم الصالون أو البلدية أو الهاتف…", noMatch:"غير موجود في الدليل", selectedClient:"الزبون المختار", addAsNew:"أضِفه كزبون جديد للدليل", notInListHint:"لم تجده؟ اكتب اسمه بالأسفل أو اضغط «أضِفه كزبون جديد» — يُحفظ في الدليل تلقائيًا عند الحفظ.", newClientBadge:"زبون جديد — املأ البيانات وحدّد الموقع (سيُضاف للدليل)", addedToDir:"أُضيف إلى دليل الزبائن ✓", geoFromAddr:"تحديد من العنوان", delClientTop:"🗑 حذف زبون من الدليل", delClientTitle:"حذف زبون من الدليل", delClientHint:"ابحث عن الزبون ثم اضغط «حذف» بجانبه. يمكنك حذف أكثر من زبون دون إغلاق النافذة.", closeBtn:"إغلاق",
     activeVehicles:"المركبات النشطة", deliveryList:"قائمة التسليم", allVehicles:"كل المركبات",
     vehHint:"لتظهر المركبة هنا، افتح تطبيق السائق على هاتفه واضغط «بدء المناوبة».",
     driverPanel:"لوحة السائق", driverSub:"شارك موقعك لحظياً مع فريق المتابعة", editDriver:"بياناتي",
@@ -343,7 +344,7 @@ const I18N = {
     tabOverview:"Aperçu", tabStops:"Commandes", tabVehicles:"Véhicules",
     customers:"Total clients", delivered:"Livrées", pending:"En attente", failed:"Échecs",
     progress:"Progression du jour", routeDist:"Distance tournée", quickActions:"Actions rapides",
-    addCustomer:"Ajouter client / commande", optimize:"Optimiser la tournée", setDepot:"Dépôt", pickClient:"Choisir le client du répertoire", manualClient:"— Nouveau client (manuel) —", clientSearchPh:"Nom du salon, commune ou téléphone…", noMatch:"Introuvable dans le répertoire", selectedClient:"Client sélectionné", addAsNew:"Ajouter comme nouveau client", notInListHint:"Introuvable ? Saisissez son nom ci-dessous ou cliquez « Ajouter » — il sera enregistré dans le répertoire.", newClientBadge:"Nouveau client — remplissez et placez-le (ajouté au répertoire)", addedToDir:"Ajouté au répertoire ✓", geoFromAddr:"Localiser via l’adresse",
+    addCustomer:"Ajouter client / commande", optimize:"Optimiser la tournée", setDepot:"Dépôt", pickClient:"Choisir le client du répertoire", manualClient:"— Nouveau client (manuel) —", clientSearchPh:"Nom du salon, commune ou téléphone…", noMatch:"Introuvable dans le répertoire", selectedClient:"Client sélectionné", addAsNew:"Ajouter comme nouveau client", notInListHint:"Introuvable ? Saisissez son nom ci-dessous ou cliquez « Ajouter » — il sera enregistré dans le répertoire.", newClientBadge:"Nouveau client — remplissez et placez-le (ajouté au répertoire)", addedToDir:"Ajouté au répertoire ✓", geoFromAddr:"Localiser via l’adresse", delClientTop:"🗑 Supprimer un client", delClientTitle:"Supprimer un client du répertoire", delClientHint:"Cherchez le client puis cliquez « Suppr. » à côté. Vous pouvez en supprimer plusieurs sans fermer.", closeBtn:"Fermer",
     activeVehicles:"Véhicules actifs", deliveryList:"Liste des livraisons", allVehicles:"Tous les véhicules",
     vehHint:"Pour voir un véhicule ici, ouvrez l’app chauffeur sur son téléphone et appuyez « Démarrer ».",
     driverPanel:"Espace chauffeur", driverSub:"Partagez votre position en direct avec la supervision", editDriver:"Mes infos",
@@ -926,6 +927,29 @@ function openClientModal(existing){
   };
   closePanelMobile();
 }
+function openDeleteClientModal(){
+  modal(`<h3>${esc(t("delClientTitle"))}</h3>
+  <div class="mbody">
+    <label class="fld">${esc(t("pickClient"))}<input class="in" id="delQuery" placeholder="${esc(t("clientSearchPh"))}" autocomplete="off"></label>
+    <div id="delResults" class="pickres"></div>
+    <div style="font-size:11px;color:var(--mut2);margin-top:3px">${esc(t("delClientHint"))}</div>
+  </div>
+  <div class="mfoot"><button class="btn ghost" style="flex:1" id="delClose">${esc(t("closeBtn"))}</button></div>`);
+  const q=document.getElementById("delQuery"), rb=document.getElementById("delResults");
+  function render(){
+    const query=(q.value||"").trim().toLowerCase();
+    if(query.length<1){ rb.style.display="none"; rb.innerHTML=""; return; }
+    const qd=query.replace(/\D/g,"");
+    const ms=S.clients.filter(c=>{ if((c.name||"").toLowerCase().startsWith(query)) return true; if(qd.length>=3 && (c.phone||"").replace(/\D/g,"").indexOf(qd)>=0) return true; return false; }).sort((a,b)=>(a.name||"").localeCompare(b.name||"")).slice(0,12);
+    if(!ms.length){ rb.innerHTML='<div class="pick-empty">'+esc(t("noMatch"))+'</div>'; rb.style.display="flex"; return; }
+    rb.innerHTML=ms.map(c=>'<div class="pick-row" style="flex-direction:row;align-items:center;justify-content:space-between;gap:8px"><div style="min-width:0"><div class="pr-nm">'+esc(c.name||"")+'</div><div class="pr-meta">'+esc([c.commune,c.wilaya].filter(Boolean).join("، "))+(c.phone?' · <bdi dir="ltr">'+esc(c.phone)+'</bdi>':'')+'</div></div><button class="btn sm red delbtn" data-id="'+esc(c.id)+'" style="white-space:nowrap">🗑 '+esc(t("del"))+'</button></div>').join("");
+    rb.style.display="flex";
+    rb.querySelectorAll(".delbtn").forEach(b=>b.onclick=()=>{ const id=b.getAttribute("data-id"); const cl=S.clients.find(c=>c.id===id); if(!cl) return; if(confirm((cl.name||"")+"\n"+t("confirmDelClient"))){ removeClient(id); toast(t("deletedOk")); render(); } });
+  }
+  q.addEventListener("input",render); q.addEventListener("focus",render);
+  document.getElementById("delClose").onclick=closeModal;
+  setTimeout(()=>q.focus(),50);
+}
 function openDriverModal(afterStart){
   modal(`<h3>${esc(t("drvTitle"))}</h3><div class="mbody"><label class="fld">${esc(t("fDriverName"))}<input class="in" id="dName" value="${esc(DEV.driver)}"></label><label class="fld">${esc(t("fPlate"))}<input class="in" id="dPlate" value="${esc(DEV.name)}" placeholder="Renault Kangoo / 1234"></label></div><div class="mfoot"><button class="btn primary" style="flex:1" id="dSave">${esc(t("confirm"))}</button><button class="btn ghost" id="dCancel">${esc(t("cancel"))}</button></div>`);
   document.getElementById("dCancel").onclick=closeModal;
@@ -1032,6 +1056,7 @@ function wire(){
   document.getElementById("optBtn").onclick=optimizeRoute;
   document.getElementById("depotBtn").onclick=openDepotModal;
   document.getElementById("addClientBtn").onclick=()=>openClientModal(null);
+  { const db=document.getElementById("delClientTopBtn"); if(db) db.onclick=openDeleteClientModal; }
   document.getElementById("quickRouteBtn").onclick=()=>{ if(S.customers.filter(c=>c.lat!=null&&(c.status||"pending")!=="delivered").length<2){ toast(t("needRouteStops")); switchTab("clients"); return; } optimizeRoute(); switchTab("stops"); };
   document.getElementById("clientSearch").oninput=renderClients;
   { const ab=document.getElementById("autoLocateBtn"); if(ab) ab.onclick=autoLocateAll; }
