@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <title>مسار · Masar — تتبّع التوصيل</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 <script>
 /* Persist the app role from the launch URL (?app=driver | ?app=supervision) so it survives the auto-update reload, which drops the query string. The driver APK loads the board with no ?app; the supervision APK loads it with ?app=supervision. */
 (function(){ try{ var p=new URLSearchParams(location.search).get('app'); if(p==='driver'||p==='supervision') localStorage.setItem('masar_role',p); }catch(e){} })();
 /* Auto-update: compares the RUNNING build (APP_BUILD, baked into each deploy) against the live version.json and reloads with a cache-busting URL whenever they differ — on load, every 30s, on focus and on return to the tab. Because it checks the loaded code itself (not a stored copy of the server version), a stale cached page always self-corrects. A 2-min per-version guard prevents a reload loop while a new deploy is still propagating. Defers only while a modal is open so it never interrupts typing. */
 (function(){
-  var APP_BUILD = "22"; /* MUST match version.json on every deploy */
+  var APP_BUILD = "23"; /* MUST match version.json on every deploy */
   function modalOpen(){ try{ var m=document.getElementById('modalRoot'); return !!(m && m.innerHTML && m.innerHTML.trim().length); }catch(e){ return false; } }
   function check(){
     try{
