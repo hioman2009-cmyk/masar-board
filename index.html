@@ -18,7 +18,7 @@
 (function(){ try{ var p=new URLSearchParams(location.search).get('app'); if(p==='driver'||p==='supervision') localStorage.setItem('masar_role',p); }catch(e){} })();
 /* Auto-update: compares the RUNNING build (APP_BUILD, baked into each deploy) against the live version.json and reloads with a cache-busting URL whenever they differ — on load, every 30s, on focus and on return to the tab. Because it checks the loaded code itself (not a stored copy of the server version), a stale cached page always self-corrects. A 2-min per-version guard prevents a reload loop while a new deploy is still propagating. Defers only while a modal is open so it never interrupts typing. */
 (function(){
-  var APP_BUILD = "25"; /* MUST match version.json on every deploy */
+  var APP_BUILD = "26"; /* MUST match version.json on every deploy */
   function modalOpen(){ try{ var m=document.getElementById('modalRoot'); return !!(m && m.innerHTML && m.innerHTML.trim().length); }catch(e){ return false; } }
   function check(){
     try{
@@ -322,7 +322,7 @@ const I18N = {
     drvTitle:"بيانات السائق", fDriverName:"اسم السائق", fPlate:"اسم/رقم المركبة", confirm:"تأكيد",
     depotTitle:"موقع المستودع", depotHint:"انقر على الخريطة لتحديد نقطة انطلاق المسار (المستودع).", clearDepot:"حذف المستودع", depotName:"المستودع",
     needLoc:"حدِّد موقع الزبون أولاً.", needName:"أدخل اسم الزبون.",
-    savedOk:"تم الحفظ", deletedOk:"تم الحذف", confirmDel:"حذف هذا الطلب نهائياً؟", confirmDelClient:"حذف هذا الزبون من الدليل نهائياً؟",
+    savedOk:"تم الحفظ", deletedOk:"تم الحذف", confirmDel:"حذف هذا الطلب نهائياً؟", confirmDelClient:"حذف هذا الزبون من الدليل نهائياً؟", confirmDelVehicle:"حذف هذه المركبة من اللوحة نهائياً؟",
     gpsOn:"المشاركة مفعّلة — موقعك يُرسل لحظياً", gpsOff:"أوقفت مشاركة الموقع",
     keepOpen:"المشاركة مفعّلة ✓ الشاشة لن تنطفئ تلقائياً. أبقِ التطبيق مفتوحاً أثناء القيادة؛ إذا خرجت منه يتوقّف الإرسال مؤقتاً ويعود عند رجوعك.",
     keepOpenApp:"التتبّع الخلفي مفعّل ✓ يعمل حتى لو قفلت الشاشة أو خرجت من التطبيق. سيظهر إشعار دائم طوال المناوبة.",
@@ -374,7 +374,7 @@ const I18N = {
     drvTitle:"Infos chauffeur", fDriverName:"Nom du chauffeur", fPlate:"Nom / n° du véhicule", confirm:"Confirmer",
     depotTitle:"Emplacement du dépôt", depotHint:"Cliquez sur la carte pour définir le départ (dépôt).", clearDepot:"Supprimer le dépôt", depotName:"Dépôt",
     needLoc:"Placez d’abord le client.", needName:"Saisissez le nom du client.",
-    savedOk:"Enregistré", deletedOk:"Supprimé", confirmDel:"Supprimer définitivement cette commande ?", confirmDelClient:"Supprimer définitivement ce client du répertoire ?",
+    savedOk:"Enregistré", deletedOk:"Supprimé", confirmDel:"Supprimer définitivement cette commande ?", confirmDelClient:"Supprimer définitivement ce client du répertoire ?", confirmDelVehicle:"Supprimer définitivement ce véhicule du tableau ?",
     gpsOn:"Partage activé — position envoyée en direct", gpsOff:"Partage de position arrêté",
     keepOpen:"Partage actif ✓ L’écran ne s’éteindra pas. Gardez l’app ouverte ; si vous la quittez, l’envoi se met en pause et reprend à votre retour.",
     keepOpenApp:"Suivi en arrière-plan actif ✓ Fonctionne même écran verrouillé ou app fermée. Une notification reste affichée pendant la tournée.",
@@ -542,6 +542,10 @@ async function removeCustomer(id){
   if(SHARED&&fdb){ try{ await fdb.ref("customers/"+id).remove(); return; }catch(e){console.warn(e);} }
   S.customers=S.customers.filter(c=>c.id!==id); persistLocal(); renderAll();
 }
+async function removeVehicle(id){
+  if(SHARED&&fdb){ try{ await fdb.ref("vehicles/"+id).remove(); return; }catch(e){console.warn(e);} }
+  delete S.vehicles[id]; renderVehicles(); renderMapVehicles(); renderOverviewVehicles();
+}
 async function saveDepot(d){
   S.depot=d;
   if(SHARED&&fdb){ try{ await fdb.ref("settings/depot").set(d||null); }catch(e){console.warn(e);} } else persistLocal();
@@ -701,7 +705,7 @@ function renderOverview(){ const s=stats();
   set("routeDist",routeDistance().toFixed(1)+" "+t("km"));
 }
 function relTime(ts){ if(!ts) return "—"; const d=Math.floor((Date.now()-ts)/1000); if(d<8) return t("justNow"); if(d<60) return t("secsAgo",{n:d}); if(d<3600) return t("minsAgo",{n:Math.floor(d/60)}); return t("hrsAgo",{n:Math.floor(d/3600)}); }
-function vehicleCard(v){
+function vehicleCard(v,canDelete){
   const live=S.live[v.id]; const ts=(live&&live.ts)||v.updatedAt; const spd=(live&&live.speed)??v.speed;
   const fresh=ts&&(Date.now()-ts<45000);
   const div=document.createElement("div"); div.className="vehicle";
@@ -714,7 +718,9 @@ function vehicleCard(v){
   if(spd!=null){ const sp=document.createElement("div"); sp.style.cssText="font-size:12px;color:var(--mut);margin-top:4px"; sp.textContent=Math.round(spd)+" "+t("km")+"/h"; right.appendChild(sp); }
   const b=document.createElement("button"); b.className="btn sm"; b.style.marginTop="6px"; b.textContent=t("track");
   b.onclick=()=>{ const lat=(live&&live.lat)??v.lat, lng=(live&&live.lng)??v.lng; if(lat!=null&&map){map.flyTo([lat,lng],15);closePanelMobile();} };
-  right.appendChild(b); div.appendChild(right); return div;
+  right.appendChild(b);
+  if(canDelete){ const delb=document.createElement("button"); delb.className="btn sm"; delb.style.cssText="margin-top:6px;background:transparent;color:var(--red);border:1px solid #5b2330;font-weight:700"; delb.textContent="🗑 "+t("del"); delb.onclick=(ev)=>{ ev.stopPropagation(); if(confirm((v.name||v.driver||"")+"\n"+t("confirmDelVehicle"))){ removeVehicle(v.id); toast(t("deletedOk")); } }; right.appendChild(delb); }
+  div.appendChild(right); return div;
 }
 function renderOverviewVehicles(){ const box=document.getElementById("ovVehicles"); if(!box) return; box.innerHTML="";
   const list=Object.values(S.vehicles).filter(v=>v.lat!=null||S.live[v.id]);
@@ -724,7 +730,7 @@ function renderOverviewVehicles(){ const box=document.getElementById("ovVehicles
 }
 function renderVehicles(){ const box=document.getElementById("vehList"); if(!box) return; box.innerHTML="";
   const list=Object.values(S.vehicles); const h=document.getElementById("noVehHint"); if(h) h.classList.toggle("hidden",list.length>0);
-  list.forEach(v=>box.appendChild(vehicleCard(v)));
+  list.forEach(v=>box.appendChild(vehicleCard(v,true)));
 }
 function stopEl(c,idx,driverMode){
   const st=c.status||"pending"; const d=document.createElement("div"); d.className="stop "+st;
