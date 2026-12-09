@@ -18,7 +18,7 @@
 (function(){ try{ var p=new URLSearchParams(location.search).get('app'); if(p==='driver'||p==='supervision') localStorage.setItem('masar_role',p); }catch(e){} })();
 /* Auto-update: compares the RUNNING build (APP_BUILD, baked into each deploy) against the live version.json and reloads with a cache-busting URL whenever they differ — on load, every 30s, on focus and on return to the tab. Because it checks the loaded code itself (not a stored copy of the server version), a stale cached page always self-corrects. A 2-min per-version guard prevents a reload loop while a new deploy is still propagating. Defers only while a modal is open so it never interrupts typing. */
 (function(){
-  var APP_BUILD = "24"; /* MUST match version.json on every deploy */
+  var APP_BUILD = "25"; /* MUST match version.json on every deploy */
   function modalOpen(){ try{ var m=document.getElementById('modalRoot'); return !!(m && m.innerHTML && m.innerHTML.trim().length); }catch(e){ return false; } }
   function check(){
     try{
@@ -342,6 +342,7 @@ const I18N = {
     alreadyInRoute:"هذا الزبون موجود في المسار بالفعل", clientSaved:"حُفظ الزبون", needRouteStops:"أضِف زبائن إلى المسار أولاً", clientSearch:"بحث بالاسم أو الهاتف أو البلدية أو الولاية…",
     setLocation:"📍 حدّد الموقع", setLocationFirst:"حدّد موقع هذا الزبون أولاً على الخريطة", noLocYet:"بدون موقع", mapsLink:"خرائط ↗", showingN:"عرض {n} من {t} — استعمل البحث للتصفية",
     gatePrompt:"أدخل رمز الدخول لعرض لوحة المتابعة", gateEnter:"دخول", gateWrong:"رمز غير صحيح",
+    loginAdmin:"سجّل الدخول لحساب المتابعة", loginDriver:"سجّل دخول السائق (الحساب المشترك)", loginNeed:"أدخل البريد وكلمة السرّ", loginWait:"جارٍ الدخول…", loginFail:"بريد أو كلمة سرّ غير صحيحة",
     autoLocateAll:"📍 تحديد مواقع الزبائن تلقائيًا", locating:"جارِ تحديد الموقع…", located:"تمّ تحديد الموقع ✓", locatedApprox:"موقع تقريبي ✓ (راجعه)", locateFail:"تعذّر تحديد الموقع تلقائيًا — حدّده يدويًا", allLocated:"كل الزبائن لهم مواقع ✓",
     autoProgress:"جارٍ التحديد… {done}/{total} (نجح {ok})", autoDone:"اكتمل: {ok} موقع، {failed} بحاجة لتحديد يدوي", geoDenied:"Geocoding API غير مُفعّل في مشروعك — فعّله لاستعمال التحديد التلقائي"
   },
@@ -393,6 +394,7 @@ const I18N = {
     alreadyInRoute:"Ce client est déjà dans la tournée", clientSaved:"Client enregistré", needRouteStops:"Ajoutez d’abord des clients à la tournée", clientSearch:"Nom, téléphone, commune ou wilaya…",
     setLocation:"📍 Définir le lieu", setLocationFirst:"Définissez d’abord le lieu de ce client sur la carte", noLocYet:"sans lieu", mapsLink:"Maps ↗", showingN:"{n} sur {t} affichés — utilisez la recherche",
     gatePrompt:"Entrez le code d’accès pour voir le tableau de bord", gateEnter:"Entrer", gateWrong:"Code incorrect",
+    loginAdmin:"Connexion — tableau de bord", loginDriver:"Connexion chauffeur (compte partagé)", loginNeed:"Entrez l’e-mail et le mot de passe", loginWait:"Connexion…", loginFail:"E-mail ou mot de passe incorrect",
     autoLocateAll:"📍 Localiser les clients automatiquement", locating:"Localisation…", located:"Localisé ✓", locatedApprox:"Position approximative ✓ (à vérifier)", locateFail:"Localisation auto impossible — définissez-la manuellement", allLocated:"Tous les clients sont localisés ✓",
     autoProgress:"Localisation… {done}/{total} (réussi {ok})", autoDone:"Terminé : {ok} localisés, {failed} à définir manuellement", geoDenied:"API Geocoding non activée dans votre projet — activez-la pour la localisation auto"
   }
@@ -426,14 +428,18 @@ function persistLocal(){localStorage.setItem("masar_customers",JSON.stringify(S.
 /* ============================ Backend: Firebase ============================ */
 let fdb=null, SHARED=false, FIRE_CONNECTED=false, CANWRITE=true, subbed=false;
 function fbConfigured(){ return window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && String(window.FIREBASE_CONFIG.apiKey).indexOf("PASTE")!==0 && window.FIREBASE_CONFIG.databaseURL && String(window.FIREBASE_CONFIG.databaseURL).indexOf("PASTE")<0; }
+var AUTHED=false;
 function initBackend(){
   if(typeof firebase==="undefined" || !fbConfigured()){ SHARED=false; setConn(); return; }
   try{
-    firebase.initializeApp(window.FIREBASE_CONFIG);
+    if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
     fdb=firebase.database();
     SHARED=true;
-    firebase.auth().onAuthStateChanged(u=>{ if(u) subscribeFB(); });
-    firebase.auth().signInAnonymously().catch(e=>{ console.warn("anon auth",e); toast(t("gpsErr")); });
+    try{ firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){}
+    firebase.auth().onAuthStateChanged(function(u){
+      if(u && !u.isAnonymous){ removeLogin(); if(!AUTHED){ AUTHED=true; subscribeFB(); } }
+      else { showLogin(); }
+    });
     fdb.ref(".info/connected").on("value",s=>{ FIRE_CONNECTED=(s.val()===true); setConn(); });
     setConn();
   }catch(e){ console.warn("firebase init",e); SHARED=false; setConn(); }
@@ -1052,32 +1058,35 @@ function wire(){
 /* ============================ Access gate (web only) ============================ */
 async function sha256hex(s){ const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 function startBackend(){ try{ initBackend(); }catch(e){ console.warn("backend",e); } }
-function showGate(){
-  const ov=document.createElement('div'); ov.id='accessGate';
+function removeLogin(){ var o=document.getElementById('authLogin'); if(o) o.remove(); }
+function showLogin(){
+  if(document.getElementById('authLogin')) return;
+  var isDrv=(S.mode==="driver");
+  var defEmail=isDrv?"driver@masar.app":"admin@masar.app";
+  var instyle='width:min(320px,82vw);padding:13px 14px;border-radius:12px;border:1px solid #27344d;background:#111a2e;color:#fff;font-size:16px;text-align:center';
+  var ov=document.createElement('div'); ov.id='authLogin';
   ov.dir = (LANG==="ar"?"rtl":"ltr");
-  ov.style.cssText='position:fixed;inset:0;z-index:100000;background:#0b1220;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:24px;font-family:inherit';
+  ov.style.cssText='position:fixed;inset:0;z-index:100000;background:#0b1220;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:24px;font-family:inherit';
   ov.innerHTML='<div style="font-size:30px;font-weight:800;color:#e2e8f0;letter-spacing:1px">مسار</div>'+
-    '<div style="color:#94a3b8;font-size:14px;text-align:center">'+esc(t("gatePrompt"))+'</div>'+
-    '<input id="gateInput" type="password" inputmode="text" autocomplete="off" style="width:min(320px,82vw);padding:13px 14px;border-radius:12px;border:1px solid #27344d;background:#111a2e;color:#fff;font-size:16px;text-align:center" placeholder="••••••">'+
-    '<button id="gateBtn" style="width:min(320px,82vw);padding:13px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-size:16px;font-weight:700;cursor:pointer">'+esc(t("gateEnter"))+'</button>'+
-    '<div id="gateErr" style="color:#f87171;font-size:13px;min-height:18px"></div>';
+    '<div style="color:#94a3b8;font-size:14px;text-align:center">'+esc(isDrv?t("loginDriver"):t("loginAdmin"))+'</div>'+
+    '<input id="loginEmail" type="email" autocomplete="username" dir="ltr" style="'+instyle+'" value="'+esc(defEmail)+'">'+
+    '<input id="loginPass" type="password" autocomplete="current-password" style="'+instyle+'" placeholder="••••••">'+
+    '<button id="loginBtn" style="width:min(320px,82vw);padding:13px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-size:16px;font-weight:700;cursor:pointer">'+esc(t("gateEnter"))+'</button>'+
+    '<div id="loginErr" style="color:#f87171;font-size:13px;min-height:18px"></div>';
   document.body.appendChild(ov);
-  const inp=ov.querySelector('#gateInput'), btn=ov.querySelector('#gateBtn'), err=ov.querySelector('#gateErr');
-  async function tryCode(){
-    if(!(window.crypto&&crypto.subtle)){ err.textContent=t("gateWrong"); return; }
-    const h=await sha256hex((inp.value||"").trim());
-    if(h===ACCESS_HASH){ try{localStorage.setItem('masar_unlock',ACCESS_HASH);}catch(e){} ov.remove(); startBackend(); }
-    else { err.textContent=t("gateWrong"); inp.value=''; inp.focus(); }
+  var em=ov.querySelector('#loginEmail'), pw=ov.querySelector('#loginPass'), btn=ov.querySelector('#loginBtn'), err=ov.querySelector('#loginErr');
+  async function doLogin(){
+    var e=(em.value||"").trim(), p=pw.value||"";
+    if(!e||!p){ err.textContent=t("loginNeed"); return; }
+    btn.disabled=true; btn.style.opacity=".6"; err.textContent=t("loginWait");
+    try{ await firebase.auth().signInWithEmailAndPassword(e,p); }
+    catch(ex){ btn.disabled=false; btn.style.opacity="1"; err.textContent=t("loginFail"); pw.value=''; pw.focus(); }
   }
-  btn.onclick=tryCode;
-  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') tryCode(); });
-  setTimeout(()=>inp.focus(),50);
+  btn.onclick=doLogin;
+  pw.addEventListener('keydown',function(ev){ if(ev.key==='Enter') doLogin(); });
+  setTimeout(function(){ pw.focus(); },50);
 }
-function gateStart(){
-  if(IS_NATIVE){ startBackend(); return; }
-  let ok=false; try{ ok=(localStorage.getItem('masar_unlock')===ACCESS_HASH); }catch(e){}
-  if(ok) startBackend(); else showGate();
-}
+function gateStart(){ startBackend(); }
 /* ============================ Boot ============================ */
 try{ initMap(); }catch(e){ console.warn("map init",e); map=null; }
 try{ wire(); }catch(e){ console.warn("wire",e); }
